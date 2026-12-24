@@ -1,0 +1,104 @@
+"""Changes the games' words from a PC and its keys to the Orbit Speak."""
+import re
+
+# For one game only. These come first.
+OWN = {
+    "led-football": [
+        (r"Hold Shift with an arrow to listen that way without moving\.",
+         "To listen without moving, press dot 1 for the row above, dot 4 for "
+         "the row below, dot 3 for the left or dot 6 for the right."),
+        (r"After every play press S for status",
+         "After every play press Select for status"),
+        (r"Press S\b", "Press Select"),
+        (r"F2 turns the sounds for the rows beside you on or off\.",
+         "B turns the sounds for the rows beside you on or off. They need "
+         "headphones."),
+        (r"F1 or H tells you what to do now\. Press it again for the full "
+         r"help in your web browser\.",
+         "H tells you what to do now. Press it again for all the help."),
+        (r"Settings, in the main menu, has four choices\.",
+         "Settings, in the main menu, has two choices."),
+        (r"The opening announcement can be on or off\. So can .*", "")],
+    "led-baseball": [
+        (r"([Hh])old R, or Right Arrow,", r"\1old Right Arrow"),
+        (r"([Hh])old R\b", r"\1old Right Arrow"),
+        (r"F1 or H tells", "F1 tells"),
+        (r"Enter is the SCORE key of the handheld\. ", "")],
+    "led-basketball": [
+        (r"In mono, count the ticks\.", "Without headphones, count the "
+         "ticks: low ones before it mean left, and high ones after it mean "
+         "right.")],
+    "led-bowling": [(r"([Pp])ress A or D\b", r"\1ress Left or Right Arrow")],
+    "led-codebreaker": [
+        (r"Home and End go to the first and the last\.",
+         "Space with dots 1 3 goes to the first, and Space with dots 4 6 to "
+         "the last."),
+        (r"Type a guess and press Enter\.",
+         "Type a guess in computer braille numbers, low in the cell: 1 is "
+         "dot 2, and 0 is dots 3 5 6. Then press Enter."),
+        (r"If your screen reader speaks each key, turn that off, or use "
+         r"headphones\.", "Use headphones if the other player is near."),
+        (r"do not look or listen now", "do not listen now")],
+    "led-golf": [
+        (r"Tab for the score card", "T for the score card"),
+        (r"Aim with Left and Right Arrow\. On the short",
+         "Aim with Left and Right Arrow, or with dots 3 and 6 for small "
+         "steps. On the short")],
+    "led-gravity": [
+        (r"put your left hand on A, S, D and F, and your right hand on the "
+         r"arrows\.", "rest your fingers on dots 2, 1, 4 and 5, and use Left "
+         "and Right Arrow for the bins."),
+        (r"one key only: A\.", "one key only: dot 2."),
+        (r"two tracks, A and F,", "two tracks, dots 2 and 5,"),
+        (r"\bA, S, D (or|and) F\b", r"dots 2, 1, 4 \1 5"),
+        *((rf"\b(on|to|from|track|is) {letter}\b", rf"\1 dot {dot}")
+          for letter, dot in zip("ASDF", "2145")),
+        *((rf"^{letter}, ", f"Dot {dot}, ")
+          for letter, dot in zip("ASDF", "2145"))],
+    "led-space-defense": [
+        (r"Shift or Up Arrow raises", "Up Arrow raises"),
+        (r"Shift raises", "Up Arrow raises")],
+    "led-sub-chase": [
+        (r"you can hear and see the target", "you can hear the target")],
+    "led-tank-battle": [
+        (r"Z and X turn you on the spot: Z to the left and X to the right\.",
+         "Dots 3 and 6 turn you on the spot: dot 3 to the left and dot 6 to "
+         "the right."),
+        (r" Sighted players see only a light for that side\.", "")],
+    "led-word-arcade": [
+        (r"letters light up and sound, one after the other",
+         "letters sound, one after the other"),
+        (r"F2 repeats the puzzle\. F3 gives a hint, which costs points\. F4 "
+         r"says the last message again\. F5 tells the score and the time\. "
+         r"F6 spells the letters as Alpha, Bravo, Charlie\. F8 gives up a "
+         r"puzzle and tells the answer\.",
+         "Space with R repeats the puzzle. Space with F gives a hint, which "
+         "costs points. F4 says the last message again. Space with S tells "
+         "the score and the time. Space with P spells the letters as Alpha, "
+         "Bravo, Charlie. Space with G gives up a puzzle and tells the "
+         "answer."),
+        (r"Without F keys, hold Control.*", ""),
+        (r"\bF2\b", "Space with R"), (r"\bF3\b", "Space with F"),
+        (r"\bF6\b", "Space with P"), (r"\bF8\b", "Space with G")]}
+# For every game.
+ALL = [
+    (r" Or click with the mouse\.", ""),
+    (r" Press (it|F1) again for the full help( in your web browser)?\.",
+     r" Press \1 again for how to play."),
+    (r"\bEscape or\b|\bor Escape\b", "or Space with Z"),
+    (r"\bEscape\b", "Space with Z"),
+    (r"\bBackspace\b", "Dot 7"),
+    (r"(?<=, )Dot 7|(?<=or )Dot 7|(?<=and )Dot 7", "dot 7"),
+    (r"\bthe Space bar\b", "Space"), (r"\bSpace bar\b", "Space"),
+    (r"\bEnter\b", "Select")]
+
+
+class Phrases:
+    def __init__(self, folder: str):
+        self.rules = [(re.compile(old, re.S), new)
+                      for old, new in OWN.get(folder, []) + ALL]
+
+    def __call__(self, text: str) -> str:
+        for old, new in self.rules:
+            text = old.sub(new, text)
+        return text.strip()

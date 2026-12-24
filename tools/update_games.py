@@ -1,0 +1,258 @@
+"""Copies the games into the app and makes their sounds.
+
+Run from anywhere, with numpy installed and ffmpeg on the PATH:
+
+    python tools/update_games.py C:/repos/led-games [folder ...]
+
+The Python files are copied without any change. Every sound comes from the
+game's own sounds.py, made here at 48000 samples a second. The app only plays
+them.
+"""
+import hashlib
+import importlib
+import itertools
+import json
+import shutil
+import subprocess
+import sys
+import zlib
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from games import GAMES, ORBIT, PYTHON, ROOT
+
+RATE = 48000
+ASSETS = ROOT / "app/src/main/assets"
+
+
+def steps(low, high, step=1):
+    """From low to high, both included."""
+    return [round(low + i * step, 4)
+            for i in range(round((high - low) / step) + 1)]
+
+
+YES_NO = (False, True)
+SIDES = steps(-1, 1, 0.05)
+# Details that a player may take long to meet by chance.
+DETAILS = {
+    "led-auto-race": {
+        "engine": [(steps(0, 24), (1, 2))], "lane": [(range(4),)],
+        "gear": [((1, 2),)], "car": [(range(4), YES_NO, YES_NO)],
+        "hazard": [(range(4), YES_NO)], "passed": [(range(4),)],
+        "curve_ahead": [((-1, 1),)], "curve": [((-1, 1),)],
+        "skid": [(range(4),)]},
+    "led-baseball": {"runner": [(range(13), YES_NO), (range(13),)],
+                     "beeps": [((1, 2, 3),)]},
+    "led-basketball": {
+        "arc": [(range(1, s + 1), (s,)) for s in range(1, 13)],
+        "defender": [(range(5), range(-4, 5))], "loose": [(range(5),)],
+        "meter": [(range(1, 11), YES_NO)], "points": [((1, 2, 3),)]},
+    "led-bowling": {
+        "stand": [(steps(-3, 3),)], "aim": [(steps(-3.6, 3.6, 0.6),)],
+        "aimed": [(steps(-3.6, 3.6, 0.6),)],
+        "meter": [(range(1, 11), YES_NO)], "hook": [((-1, 1),)],
+        "roll": [(range(1, 13), steps(-3.9, 3.9, 0.3))]},
+    "led-codebreaker": {"clue": [(range(7), range(7))]},
+    "led-football": {},
+    "led-golf": {
+        "aim": [(steps(-1, 1, 0.01),)], "club": [(range(14),)],
+        "cup": [(steps(-1, 1, 0.1), range(1, 6))],
+        "meter": [(range(1, 21), YES_NO)],
+        "ground": [(("fairway", "rough", "sand", "water", "green",
+                     "out of bounds"), SIDES)],
+        "fly": [(SIDES, steps(0, 1, 0.1))], "roll": [(SIDES,)]},
+    "led-gravity": {
+        "select": [(range(4),)], "missed": [(range(4),)],
+        "hit": [(range(4), (-1, 0, 1))], "docked": [(range(4), (-1, 0, 1))],
+        "rise": [(range(4), range(4), (60,))],
+        "ring": [(range(4), range(4))], "combo": [(range(1, 8),)]},
+    "led-space-defense": {
+        "ping": [(("meteor", "drone", "pod"), range(5), YES_NO)],
+        "stopped": [(("meteor", "drone"), range(5))],
+        "drifted": [(range(5), range(5))], "combo": [(range(1, 8),)]},
+    "led-sub-chase": {
+        "echo": [((-1, 0, 1),)], "pips": [(range(1, 6),)],
+        "passive": [(range(5),)], "target": [(range(-7, 8),)],
+        "aim": [(range(-2, 3),)], "sink": [(range(1, 5),)],
+        "miss": [(YES_NO,)], "tag": [(YES_NO,)], "step": [(range(8),)],
+        "alarm": [(range(-4, 5),)], "incoming": [(range(-4, 5),)]},
+    "led-tank-battle": {
+        "rival": [(range(3), range(-8, 9), YES_NO)],
+        "pickup": [(range(-8, 9),)], "hazard_near": [((-1, 0, 1),)],
+        "step": [(range(9),)], "flying": [(range(1, 10),)],
+        "incoming": [(range(10),)]},
+    "led-word-arcade": {
+        "item": [("BFHIKOQRXABCDEGJLMNPSTUVWYZ"[:9],)],
+        "combo": [(range(1, 6),)]}}
+# Sounds with so many details that only the ones above are made.
+ONLY_LISTED = {("led-golf", name) for name in ("aim", "cup", "ground", "fly",
+                                               "roll")} | {
+    ("led-bowling", "roll"), ("led-gravity", "rise")}
+UNUSED = ("motor", "birds", "falls", "typing", "tone",
+          "envelope", "pulse", "soft", "noise", "silence", "join", "stereo",
+          "mix", "bell", "slide", "fall_off", "intro_start", "intro_end")
+
+
+def baseball_pitches():
+    """Every pitch at every speed, as the game makes it."""
+    import game
+    speeds = {0.5, 0.75, 1.0, 1.5}
+    for name, pitch in game.PITCHES.items():
+        for index, spot in enumerate(pitch.path):
+            for pro, speed, high in itertools.product(
+                    (1, 2), speeds, (0.6, 1.0, 1.5)):
+                seconds = game.pitch_time(name, index, pro, speed)
+                yield (index, round(seconds, 4),
+                       spot in ("c2", "c3", "c4"), high)
+
+
+def gravity_lanes():
+    """Everything that can fall, at every speed that the game reaches."""
+    import game
+    rows = {max(level.fastest, round(level.row * game.FASTER ** step))
+            for level in game.LEVELS.values() for step in range(60)}
+    for pods in (False, True):
+        kinds = ("pod",) if pods else ("round", "square", "orb")
+        kept = -9
+        for ticks in sorted({round(r * 1.4) for r in rows} if pods else rows):
+            if ticks - kept > 2:     # a hundredth of a second is not heard
+                kept = ticks
+                yield from itertools.product(range(4), kinds, range(8),
+                                             (ticks,))
+
+
+def wanted(folder: str) -> dict:
+    """{name: set of details}: what the game asks for when it is played."""
+    import play
+    from orbit import runner
+    found: dict[str, set] = {}
+    runner.collecting = True
+    for seed in range(4):
+        player = play.Player(folder, bool(seed % 2), seed)
+        player.wander(900)
+        waves = sys.modules["waves"]
+        for page in ("Learn the sounds",):       # each sound of the list
+            for item in player.app.learn_items():
+                if folder != "led-football":
+                    player.app.play_item(item)
+        for name, details in waves.wanted:
+            found.setdefault(name, set()).add(details)
+        freeze = waves.freeze
+    names = [name for name, thing in vars(sys.modules["sounds"]).items()
+             if callable(thing) and not name.startswith("_")
+             and name not in runner.NOT_SOUNDS]
+    runner.collecting = False
+    for name in names:
+        if name not in UNUSED:
+            found.setdefault(name, set())
+    if folder == "led-football":
+        found["defender"] = {(float(d),) for d in range(9)}
+    if folder == "led-baseball":
+        found["ball"] |= set(map(freeze, baseball_pitches()))
+    if folder == "led-gravity":
+        found["lane"] = set(map(freeze, gravity_lanes()))
+    for name, groups in DETAILS[folder].items():
+        listed = {freeze(details) for group in groups
+                  for details in itertools.product(*group)}
+        found[name] = listed if (folder, name) in ONLY_LISTED else (
+            found.get(name, set()) | listed)
+    for name in ("move", "choose", "not_now", "count_in"):
+        found.setdefault(name, set())
+    found["count_in"] |= {(0.0,), (1.0,)}
+    if folder != "led-baseball" and folder != "led-football":
+        found |= {"tick_low": {()}, "tick_high": {()}, "tick_gap": {()}}
+    return found
+
+
+def real(details):
+    """2.0 back to 2, for the makers that index with it."""
+    return [int(d) if isinstance(d, float) and d.is_integer() else d
+            for d in details]
+
+
+def render(folder: str, source: Path, found: dict) -> tuple[list, bytes]:
+    """Make each sound with the game's own code. (the list, the samples)"""
+    for name in ("numpy", "waves", "sounds", "game"):
+        sys.modules.pop(name, None)
+    sys.path[:] = [str(source)] + [
+        p for p in sys.path if not p.startswith((str(PYTHON), str(ORBIT)))]
+    import numpy as np
+    if (source / "waves.py").is_file():
+        waves = importlib.import_module("waves")
+        waves.RATE = RATE
+    sounds = importlib.import_module("sounds")
+    sounds.RATE = RATE
+    if not (source / "waves.py").is_file():
+        waves = sounds
+    extra = {"tick_low": lambda: waves.join(
+                 waves.pulse(260, 0.018, 0.45, 0.3), waves.silence(0.022)),
+             "tick_high": lambda: waves.join(
+                 waves.pulse(1900, 0.018, 0.45, 0.3), waves.silence(0.022)),
+             "tick_gap": lambda: waves.silence(0.025)}
+    listing, blocks, places, at = [], [], {}, 0
+    for name in sorted(found):
+        maker = extra.get(name) or getattr(sounds, name, None) or getattr(
+            waves, name, None)
+        if maker is None:
+            continue
+        for details in sorted(found[name], key=str) or [()]:
+            try:
+                wave = maker(*real(details))
+            except TypeError:
+                if details:
+                    raise
+                continue             # it needs details, and never got none
+            data = (np.clip(wave, -1, 1) * 32000).astype("<i2").tobytes()
+            key = hashlib.sha256(data + bytes([wave.ndim])).digest()
+            if key not in places:
+                places[key] = at, wave.size, wave.ndim
+                blocks.append(data)
+                at += wave.size
+            listing.append([name, details, *places[key]])
+    return listing, b"".join(blocks)
+
+
+def pack(samples: bytes) -> bytes:
+    """Smaller, for the app. SoundBank.kt does the opposite.
+
+    Tones change slowly, so the change of the change of each sample is near
+    zero. All the low bytes go first and then all the high bytes.
+    """
+    import numpy as np
+    wave = np.frombuffer(samples, "<i2")
+    for _ in range(2):
+        wave = np.diff(wave, prepend=np.int16(0)).astype("<i2")
+    return zlib.compress(
+        wave.view(np.uint8).reshape(-1, 2).T.tobytes(), 9)
+
+
+def update(folder: str, top: str) -> str:
+    where, files = GAMES[folder]
+    source = Path(top) / where
+    target = PYTHON / "games" / folder
+    for file in files:
+        (target / file).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / file, target / file)
+    (target / "sounds.json").unlink(missing_ok=True)
+    listing, samples = render(folder, source, wanted(folder))
+    lines = ",\n".join(json.dumps(line, separators=(",", ":"))
+                       for line in listing)
+    (target / "sounds.json").write_text(f"[\n{lines}\n]\n", "utf-8",
+                                        newline="\n")
+    for kind in ("sounds", "welcome"):
+        (ASSETS / kind).mkdir(parents=True, exist_ok=True)
+    (ASSETS / "sounds" / f"{folder}.bin").write_bytes(pack(samples))
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-i",
+         str(source / "assets/welcome.wav"), "-c:a", "libvorbis", "-q:a",
+         "5", "-map_metadata", "-1", str(ASSETS / "welcome" / f"{folder}.ogg")],
+        check=True)
+    return (f"{folder}: {len(listing)} sounds, "
+            f"{len(samples) / 2 / RATE:.0f} seconds")
+
+
+if __name__ == "__main__":
+    chosen = sys.argv[2:] or list(GAMES)
+    with ProcessPoolExecutor(4, max_tasks_per_child=1) as pool:
+        for line in pool.map(update, chosen, [sys.argv[1]] * len(chosen)):
+            print(line)

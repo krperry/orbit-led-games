@@ -1,0 +1,9 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+__pycache__/
+# The Olympus SDK is Orbit Research's property. Never commit it here.
+*.aar
+olympus-sdk-*/

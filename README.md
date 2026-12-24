@@ -1,0 +1,128 @@
+# Orbit LED Games
+
+Twelve handheld-style LED games for the Orbit Speak, played entirely by ear.
+There is no picture. They are the same games as in
+[LED Games for Windows](https://github.com/krperry/led-games), with the same
+rules, practice modes, high scores and sounds.
+
+| Game | What you do |
+|---|---|
+| Auto Race | Change lanes, brake, and beat the clock |
+| Baseball | Pitch, swing, and run the bases |
+| Basketball | Get past the defenders and shoot on the bell |
+| Bowling | Aim by ear, and let go at the right power |
+| Codebreaker | Find the hidden digits from the clues |
+| Football | Run past the tacklers |
+| Golf | Choose a club, aim, and swing |
+| Gravity | Three games of quick reactions |
+| Space Defense | Guard a rescue station |
+| Sub Chase | Find a target with sonar |
+| Tank Battle | Tag your rivals on a field with walls |
+| Word Arcade | Ladders, scrambled words, and memory |
+
+## The menu
+
+The first menu lists the games and then **Settings**, which turns the opening
+announcements on or off. Any key skips an announcement.
+
+Each game has its own menu after that. Every one has Help, with **Learn the
+sounds** and **How to play**. In a game's menu, a letter goes to the next line
+that starts with it.
+
+## Keys in every game
+
+| Key | What it does |
+|---|---|
+| Arrows | Move, in menus and in games |
+| Select or dot 8 | Choose, start, or go on |
+| Space | The main action, such as swing, shoot or send |
+| Dot 7 | The last message again, or take back a letter |
+| F1, or Space with H | What to do now; press again for how to play |
+| Letters | Questions, such as S for the score |
+| Space with Z | Stop the game, or go back |
+
+How to play, in each game, tells its other keys. Letters are typed in
+uncontracted braille. These are different from the Windows games:
+
+| Game | Keys |
+|---|---|
+| Football | Dots 1, 4, 3 and 6 listen up, down, left and right; Select is status and next play; B is the rows beside you |
+| Golf | Dots 3 and 6 aim in small steps; T is the score card |
+| Gravity | Dots 2, 1, 4 and 5 are the four tracks |
+| Tank Battle | Dots 3 and 6 turn on the spot |
+| Codebreaker | Numbers are computer braille, low in the cell |
+| Word Arcade | Space with R repeats the puzzle, F gives a hint, S is the score, P spells, and G gives up |
+
+Some games ask you to hold a key and let go. If the device does not report
+when a braille key is let go, the first press holds it and the next press lets
+go.
+
+A USB or Bluetooth keyboard works too, with the keys of the Windows games.
+
+## Left and right
+
+The Orbit Speak has one speaker. Without headphones, many games put low ticks
+before a sound that is on the left, and high ticks after one on the right.
+More ticks mean farther. With headphones, wired or Bluetooth, sounds come from
+their own side. The app changes by itself when you connect them.
+
+## Build
+
+You need:
+
+- The Android SDK. Gradle downloads platform 37 if its license is accepted.
+- Java 17 or later, and Python 3.14.
+- The Olympus SDK 0.1.0, unzipped beside this folder. It belongs to Orbit
+  Research and is not in this repository. If yours is somewhere else, change
+  `olympusSdkDir` in `gradle.properties`.
+
+Test, and build both versions:
+
+    python -m unittest discover tests
+    .\gradlew testDebugUnitTest assembleDebug assembleRelease
+
+| Version | File in `app/build/outputs/apk` | Application ID |
+|---|---|---|
+| Debug | `debug/app-debug.apk` | `com.orbit.ledgames.debug` |
+| Release | `release/app-release.apk` | `com.orbit.ledgames` |
+
+They are separate apps, so both can be installed at once. The release version
+is signed with the debug key of the PC that built it, which will do for your
+own device but not for giving it to other people.
+
+## Install
+
+The Orbit Speak must allow USB debugging. When `adb devices` lists it:
+
+    adb install -r app\build\outputs\apk\release\app-release.apk
+    adb shell am start -n com.orbit.ledgames/.MenuActivity
+
+## How it works
+
+The games are written in Python, and [Chaquopy](https://chaquo.com/chaquopy/)
+runs them on the device, unchanged. Around them are:
+
+- `app/src/main/assets/python/games`: the games' own files. Do not edit them
+  here.
+- `app/src/main/assets/python/stubs`: stands in for pygame, numpy and the
+  picture.
+- `app/src/main/python/orbit`: `keys.py` turns braille keys into the games'
+  keys, `phrases.py` changes PC words to Orbit Speak words, and `runner.py`
+  runs a game.
+- `app/src/main/java/com/orbit/ledgames`: the menu, speech through the Olympus
+  SDK, and the mixer that plays the sounds.
+
+The sounds are made on a PC by the games' own code. After a change in a game,
+copy it and make its sounds again:
+
+    python tools/update_games.py C:\repos\led-games led-golf
+
+This needs numpy and ffmpeg. Leave out the last part to do all the games.
+`C:\repos\led-games` is the folder that holds each game's own folder.
+
+## License
+
+MIT. See `LICENSE`. It does not cover the Olympus SDK. Word Arcade's word list
+is ENABLE, which is in the public domain.
+
+These are fan-made games, and are not connected with Mattel or Orbit Research.
