@@ -1,4 +1,4 @@
-package com.orbit.ledgames
+package com.orbitresearch.ledgames
 
 import java.io.InputStream
 import java.util.zip.InflaterInputStream

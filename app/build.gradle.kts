@@ -11,18 +11,19 @@ require(olympusAar.exists()) {
 }
 
 android {
-    namespace = "com.orbit.ledgames"
+    namespace = "com.orbitresearch.ledgames"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        // The device sends keys only to apps whose ID starts with com.orbit.
+        // Not com.orbitresearch: the device sends keys only to apps whose ID
+        // starts with "com.orbit." and the dot counts.
         applicationId = "com.orbit.ledgames"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         ndk {
             // The Orbit Speak, and the emulator.
             abiFilters += listOf("arm64-v8a", "x86_64")

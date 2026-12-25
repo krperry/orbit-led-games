@@ -1,4 +1,4 @@
-package com.orbit.ledgames
+package com.orbitresearch.ledgames
 
 const val SAMPLE_RATE = 48000
 private const val MONO = 1

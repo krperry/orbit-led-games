@@ -86,6 +86,10 @@ Test, and build both versions:
 | Debug | `debug/app-debug.apk` | `com.orbit.ledgames.debug` |
 | Release | `release/app-release.apk` | `com.orbit.ledgames` |
 
+The code is in the package `com.orbitresearch.ledgames`, but the application
+ID has to start with `com.orbit.`, with the dot. The Orbit Speak sends its
+keys only to those apps.
+
 They are separate apps, so both can be installed at once. The release version
 is signed with the debug key of the PC that built it, which will do for your
 own device but not for giving it to other people.
@@ -95,7 +99,7 @@ own device but not for giving it to other people.
 The Orbit Speak must allow USB debugging. When `adb devices` lists it:
 
     adb install -r app\build\outputs\apk\release\app-release.apk
-    adb shell am start -n com.orbit.ledgames/.MenuActivity
+    adb shell am start -n com.orbit.ledgames/com.orbitresearch.ledgames.MenuActivity
 
 ## How it works
 
@@ -109,8 +113,8 @@ runs them on the device, unchanged. Around them are:
 - `app/src/main/python/orbit`: `keys.py` turns braille keys into the games'
   keys, `phrases.py` changes PC words to Orbit Speak words, and `runner.py`
   runs a game.
-- `app/src/main/java/com/orbit/ledgames`: the menu, speech through the Olympus
-  SDK, and the mixer that plays the sounds.
+- `app/src/main/java/com/orbitresearch/ledgames`: the menu, speech through the
+  Olympus SDK, and the mixer that plays the sounds.
 
 The sounds are made on a PC by the games' own code. After a change in a game,
 copy it and make its sounds again:
