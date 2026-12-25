@@ -1,5 +1,6 @@
 """Plays every game on a PC with the Speak's keys."""
 import json
+import re
 import sys
 import unittest
 import zlib
@@ -20,6 +21,12 @@ def start(folder, *lines, **more):
 
 
 class EveryGameTest(unittest.TestCase):
+    def test_the_menu_has_every_game(self):
+        menu = (ROOT / "app/src/main/java/com/orbitresearch/ledgames"
+                / "MenuActivity.kt").read_text("utf-8")
+        self.assertEqual(list(GAMES), re.findall(r'to "(led-[a-z-]+)"', menu))
+        self.assertEqual(20, len(GAMES))
+
     def test_playing_at_random(self):
         for folder in GAMES:
             for seed in range(10, 14):
@@ -166,6 +173,31 @@ class KeyTest(unittest.TestCase):
             [(32, 0, True), (32, 0, False)],
             self.events("led-golf", (SPACE, 3), (SPACE, 3)))
 
+    def test_a_guard_without_a_release_stays_up(self):
+        Player("led-boxing")
+        from orbit import keys
+        presses, guard = keys.Presses("led-boxing"), ord("x")
+        self.assertEqual([(guard, 0, True)],
+                         list(presses.event(3006, 3, True)))
+        self.assertEqual([], list(presses.update(0.8)))
+        self.assertEqual(
+            [(guard, 0, False), (guard, 0, True)],
+            list(presses.event(3006, 3, True)))
+        self.assertEqual([(guard, 0, False)], list(presses.update(1.4)))
+
+    def test_dots_are_the_actions_of_a_duel(self):
+        for folder, code, letter in (
+                ("led-boxing", 3003, "z"), ("led-boxing", 3001, "v"),
+                ("led-fencing", 3005, "w"), ("led-karate", 3005, "e"),
+                ("led-hockey", 3006, "p"), ("led-soccer", 3003, "x"),
+                ("led-street-fighting", 3004, "c"),
+                ("led-wrestling", 3006, "x")):
+            with self.subTest(folder, code=code):
+                Player(folder)
+                from orbit import keys
+                self.assertEqual((ord(letter), 0),
+                                 keys.translate(code, folder, True))
+
     def test_own_keys(self):
         from play import cell
         for folder, code, key, shift in (
@@ -195,6 +227,27 @@ class PlayTest(unittest.TestCase):
         player.wait(0.2)
         self.assertTrue(any("light" in text for text in player.host.said)
                         or player.app.game.state in ("flight", "roll"))
+
+    def test_dot_6_guards_in_boxing(self):
+        player = start("led-boxing", "Practice", "Reading one windup")
+        player.press(SPACE)
+        player.wait(1.2)
+        player.run.handle((3006, 0, 0))
+        self.assertEqual("guard", player.app.game.fighters[0].phase)
+        self.assertIn("dot 6", " ".join(player.host.said))
+
+    def test_a_face_off_works_without_releases(self):
+        player = start("led-hockey", "Practice", "Face-offs")
+        player.run.handle((SPACE, 3, 0))
+        player.wait(0.2)
+        self.assertEqual("face", player.app.game.state)
+        self.assertIsNone(player.run.presses.latched)
+        while "drop" not in str(player.app.message).lower() \
+                and player.app.message != "Now!":
+            player.wait(0.01)
+        player.run.handle((SPACE, 3, 0))
+        self.assertEqual([1, 0], [
+            tally.draws for tally in player.app.game.tally])
 
     def test_a_word_can_be_typed(self):
         player = start("led-word-arcade", "Letter ladder")

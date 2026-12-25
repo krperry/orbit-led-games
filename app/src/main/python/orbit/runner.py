@@ -65,6 +65,7 @@ class Runner:
         self.pg.Channel.made.clear()
         self.keys = importlib.import_module("orbit.keys")
         self.presses = self.keys.Presses(folder)
+        self.presses.holding = self.holding
         self.phrases = importlib.import_module("orbit.phrases").Phrases(
             folder)
         sys.modules["webbrowser"].open = self.show_manual
@@ -185,6 +186,11 @@ class Runner:
             playing = app.page == "game"
             for press in self.presses.event(code, action, playing, mods):
                 self.press(*press)
+
+    def holding(self) -> bool:
+        """In hockey and soccer Space also starts things, without a hold."""
+        return self.folder not in ("led-hockey", "led-soccer") or (
+            self.app.game is not None and self.app.game.state == "meter")
 
     def lose_focus(self) -> None:
         app = self.app

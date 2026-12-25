@@ -17,14 +17,22 @@ val GAMES = listOf(
     "Baseball" to "led-baseball",
     "Basketball" to "led-basketball",
     "Bowling" to "led-bowling",
+    "Boxing" to "led-boxing",
     "Codebreaker" to "led-codebreaker",
+    "Fencing" to "led-fencing",
     "Football" to "led-football",
     "Golf" to "led-golf",
     "Gravity" to "led-gravity",
+    "Hockey" to "led-hockey",
+    "Karate" to "led-karate",
+    "Ski Slalom" to "led-ski-slalom",
+    "Soccer" to "led-soccer",
     "Space Defense" to "led-space-defense",
+    "Street Fighting" to "led-street-fighting",
     "Sub Chase" to "led-sub-chase",
     "Tank Battle" to "led-tank-battle",
     "Word Arcade" to "led-word-arcade",
+    "Wrestling" to "led-wrestling",
 )
 
 class MenuActivity : OlympusActivity() {

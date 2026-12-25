@@ -1,6 +1,6 @@
 # Orbit LED Games
 
-Twelve handheld-style LED games for the Orbit Speak, played entirely by ear.
+Twenty handheld-style LED games for the Orbit Speak, played entirely by ear.
 There is no picture. They are the same games as in
 [LED Games for Windows](https://github.com/krperry/led-games), with the same
 rules, practice modes, high scores and sounds.
@@ -11,14 +11,22 @@ rules, practice modes, high scores and sounds.
 | Baseball | Pitch, swing, and run the bases |
 | Basketball | Get past the defenders and shoot on the bell |
 | Bowling | Aim by ear, and let go at the right power |
+| Boxing | Step in, score, and guard in a ring |
 | Codebreaker | Find the hidden digits from the clues |
+| Fencing | Judge the distance and touch first |
 | Football | Run past the tacklers |
 | Golf | Choose a club, aim, and swing |
 | Gravity | Three games of quick reactions |
+| Hockey | Win the face-off, skate, and shoot |
+| Karate | Tag your opponent and guard in time |
+| Ski Slalom | Ski through the gates and around the trees |
+| Soccer | Beat the goalkeeper, then keep goal |
 | Space Defense | Guard a rescue station |
+| Street Fighting | Cross five sectors and tag the challengers |
 | Sub Chase | Find a target with sonar |
 | Tank Battle | Tag your rivals on a field with walls |
 | Word Arcade | Ladders, scrambled words, and memory |
+| Wrestling | Control, resist or release on a mat |
 
 ## The menu
 
@@ -46,16 +54,23 @@ uncontracted braille. These are different from the Windows games:
 
 | Game | Keys |
 |---|---|
+| Boxing | Dot 3 is a power touch, dot 6 guards, dot 4 steps away, and dot 1 is a feint |
+| Fencing | Dot 3 is a long touch, dot 6 defends, dot 4 steps back, and dots 2 and 5 go a zone down or up |
 | Football | Dots 1, 4, 3 and 6 listen up, down, left and right; Select is status and next play; B is the rows beside you |
 | Golf | Dots 3 and 6 aim in small steps; T is the score card |
 | Gravity | Dots 2, 1, 4 and 5 are the four tracks |
+| Hockey | Dot 3 changes the aim, and dot 6 takes the puck; with two players, dots 1 and 6 are for the face-off |
+| Karate | Dot 3 is a long tag, dot 6 guards, dot 4 steps away, dot 1 is a feint, and dots 2 and 5 are low and high |
+| Soccer | Dot 3 changes the aim, and dot 6 takes the ball |
+| Street Fighting | Dot 3 is a pulse, dot 6 guards, and dot 4 steps away |
 | Tank Battle | Dots 3 and 6 turn on the spot |
 | Codebreaker | Numbers are computer braille, low in the cell |
 | Word Arcade | Space with R repeats the puzzle, F gives a hint, S is the score, P spells, and G gives up |
+| Wrestling | Dot 6 resists, dot 4 releases, and dot 3 is strong control |
 
 Some games ask you to hold a key and let go. If the device does not report
 when a braille key is let go, the first press holds it and the next press lets
-go.
+go. A guard then stays up for its full time, or until the next press.
 
 A USB or Bluetooth keyboard works too, with the keys of the Windows games.
 

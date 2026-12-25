@@ -33,6 +33,30 @@ def steps(low, high, step=1):
 
 YES_NO = (False, True)
 SIDES = steps(-1, 1, 0.05)
+WHO = (0, 1)
+
+
+def duel(columns, rows, points, zones=()):
+    """What boxing, fencing and karate share. Windups are in windups()."""
+    above = range(1 - rows, rows)
+    return {
+        "step": [(range(rows),)], "presence": [(above, range(3))],
+        "rival_step": [(above, (-1, 0, 1))], "rival_dash": [(above,)],
+        "scored": [(range(1, points + 1),)],
+        "struck": [(range(1, points + 1),)], "ring_bell": [((1, 3),)],
+        "rival_guard": [(("", *zones),)], "rival_zone": [(zones,)],
+        "my_zone": [(zones,)]}
+
+
+def field(*names):
+    """What hockey and soccer share. The names have a row, of seven."""
+    return {**{name: [(range(7),)] for name in names},
+            "defender": [(range(3), range(-6, 7))],
+            "meter": [(range(1, 11), YES_NO)]}
+
+
+BUMPS = ("blocker", "edge", "exit", "fence", "rival")
+CHOICES = ("control", "resist", "release", "strong")
 # Details that a player may take long to meet by chance.
 DETAILS = {
     "led-auto-race": {
@@ -52,7 +76,12 @@ DETAILS = {
         "aimed": [(steps(-3.6, 3.6, 0.6),)],
         "meter": [(range(1, 11), YES_NO)], "hook": [((-1, 1),)],
         "roll": [(range(1, 13), steps(-3.9, 3.9, 0.3))]},
+    "led-boxing": {**duel(7, 7, 3), "down": [(WHO,)],
+                   "count": [(range(1, 11), YES_NO)]},
     "led-codebreaker": {"clue": [(range(7), range(7))]},
+    "led-fencing": {
+        **duel(15, 1, 1, ("lower", "middle", "upper")),
+        "presence": [(range(1, 15), range(3))]},
     "led-football": {},
     "led-golf": {
         "aim": [(steps(-1, 1, 0.01),)], "club": [(range(14),)],
@@ -66,10 +95,30 @@ DETAILS = {
         "hit": [(range(4), (-1, 0, 1))], "docked": [(range(4), (-1, 0, 1))],
         "rise": [(range(4), range(4), (60,))],
         "ring": [(range(4), range(4))], "combo": [(range(1, 8),)]},
+    "led-hockey": {
+        **field("step", "glide", "skate", "goalie", "aim", "banked", "puck",
+                "glassy", "loose"),
+        "shot": [((None, *range(7)),)], "bank": [((-1, 0, 1),)]},
+    "led-karate": duel(9, 5, 2, ("low", "high")),
+    "led-ski-slalom": {
+        "wind": [(range(17),)], "lane": [(range(5),)],
+        "gate": [(range(5),), (range(5), (None, -1, 0, 1))],
+        "tree": [(range(5), YES_NO)], "rough": [(range(5), YES_NO)],
+        "missed": [((-1, 1),)]},
+    "led-soccer": field("step", "dribble", "run", "keeper", "aim", "kick",
+                        "ball", "roll", "loose"),
     "led-space-defense": {
         "ping": [(("meteor", "drone", "pod"), range(5), YES_NO)],
         "stopped": [(("meteor", "drone"), range(5))],
         "drifted": [(range(5), range(5))], "combo": [(range(1, 8),)]},
+    "led-street-fighting": {
+        "step": [(range(5), YES_NO)], "bump": [(BUMPS,)], "ahead": [(BUMPS,)],
+        "my_windup": [(("tag", "pulse"),)], "token_here": [(range(-4, 5),)],
+        "exit_here": [(range(-4, 5),)], "way_on": [((-1, 1),)],
+        "fence": [(YES_NO,)], "got_token": [(range(1, 13),)],
+        "rival_here": [(WHO, range(-4, 5), range(3))], "arrives": [(WHO,)],
+        "rival_guard": [(WHO,)], "goes_home": [(WHO,)],
+        "tagged": [((1, 2, 3),)], "drained": [(("tag", "pulse"),)]},
     "led-sub-chase": {
         "echo": [((-1, 0, 1),)], "pips": [(range(1, 6),)],
         "passive": [(range(5),)], "target": [(range(-7, 8),)],
@@ -83,14 +132,26 @@ DETAILS = {
         "incoming": [(range(10),)]},
     "led-word-arcade": {
         "item": [("BFHIKOQRXABCDEGJLMNPSTUVWYZ"[:9],)],
-        "combo": [(range(1, 6),)]}}
+        "combo": [(range(1, 6),)]},
+    "led-wrestling": {
+        "step": [(range(7), YES_NO)], "presence": [(range(-6, 7), YES_NO)],
+        "rival_step": [(range(-6, 7), (-1, 0, 1))],
+        "contest": [((None, 0, 1),)], "beat": [((None, 0, 1),)],
+        "rival_choice": [(CHOICES,)], "my_choice": [(CHOICES,)],
+        "swing": [(range(-3, 4), WHO)], "pushed": [(WHO,)],
+        "shift": [(WHO,)], "hold": [(WHO, range(1, 5))],
+        "grip": [(WHO, range(4))], "escape": [(WHO,)],
+        "points": [(WHO, range(1, 5))]}}
 # Sounds with so many details that only the ones above are made.
 ONLY_LISTED = {("led-golf", name) for name in ("aim", "cup", "ground", "fly",
                                                "roll")} | {
     ("led-bowling", "roll"), ("led-gravity", "rise")}
+WINDUPS = ("led-boxing", "led-fencing", "led-karate", "led-street-fighting",
+           "led-wrestling")
 UNUSED = ("motor", "birds", "falls", "typing", "tone",
           "envelope", "pulse", "soft", "noise", "silence", "join", "stereo",
-          "mix", "bell", "slide", "fall_off", "intro_start", "intro_end")
+          "mix", "bell", "slide", "fall_off", "intro_start", "intro_end",
+          "gong", "blades")
 
 
 def baseball_pitches():
@@ -119,6 +180,25 @@ def gravity_lanes():
                 kept = ticks
                 yield from itertools.product(range(4), kinds, range(8),
                                              (ticks,))
+
+
+def windups(folder):
+    """{name: details}: every windup lasts as long as the real one."""
+    import game
+    if folder == "led-wrestling":
+        return {"rival_reach": {(round(game.REACH * level.slow, 3),)
+                                for level in game.LEVELS.values()}}
+    street = folder == "led-street-fighting"
+    sport = None if street else game.Game.SPORT
+    actions = game.ACTIONS if street else sport.actions
+    levels = game.LEVELS if street else game.Game.LEVELS
+    times = {(action.name, round(action.windup * level.slow, 3))
+             for action in actions for level in levels.values()}
+    if street:
+        return {"windup": {(slot, *time) for slot in WHO for time in times}}
+    return {"windup": {(*time, zone) for time in times
+                       for zone in ("", *sport.zones)},
+            "my_windup": {(action.name,) for action in actions}}
 
 
 def wanted(folder: str) -> dict:
@@ -151,6 +231,9 @@ def wanted(folder: str) -> dict:
         found["ball"] |= set(map(freeze, baseball_pitches()))
     if folder == "led-gravity":
         found["lane"] = set(map(freeze, gravity_lanes()))
+    if folder in WINDUPS:
+        for name, details in windups(folder).items():
+            found.setdefault(name, set()).update(map(freeze, details))
     for name, groups in DETAILS[folder].items():
         listed = {freeze(details) for group in groups
                   for details in itertools.product(*group)}
@@ -172,7 +255,7 @@ def real(details):
 
 def render(folder: str, source: Path, found: dict) -> tuple[list, bytes]:
     """Make each sound with the game's own code. (the list, the samples)"""
-    for name in ("numpy", "waves", "sounds", "game"):
+    for name in ("numpy", "waves", "cues", "sounds", "game"):
         sys.modules.pop(name, None)
     sys.path[:] = [str(source)] + [
         p for p in sys.path if not p.startswith((str(PYTHON), str(ORBIT)))]

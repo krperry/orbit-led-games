@@ -48,8 +48,17 @@ KEYBOARD = {
     **{7 + n: ord("0") + n for n in range(10)},
     **{131 + n: pg.K_F1 + n for n in range(12)}}
 
+# The games where two people face each other use a dot for each action.
+_DUEL = {3003: (pg.K_z, 0), 3006: (pg.K_x, 0), 3004: (pg.K_c, 0)}
 # In play, some keys fit the braille keyboard better than the PC's.
 IN_PLAY = {
+    "led-boxing": {**_DUEL, 3001: (pg.K_v, 0)},
+    "led-fencing": {**_DUEL, 3002: (pg.K_q, 0), 3005: (pg.K_w, 0)},
+    "led-hockey": {3001: (pg.K_q, 0), 3003: (pg.K_x, 0), 3006: (pg.K_p, 0)},
+    "led-karate": {**_DUEL, 3001: (pg.K_v, 0), 3002: (pg.K_q, 0),
+                   3005: (pg.K_e, 0)},
+    "led-soccer": {3003: (pg.K_x, 0), 3006: (pg.K_p, 0)},
+    "led-street-fighting": _DUEL, "led-wrestling": _DUEL,
     "led-football": {3001: (pg.K_UP, SHIFT), 3004: (pg.K_DOWN, SHIFT),
                      3018: (pg.K_s, 0), 3008: (pg.K_s, 0),
                      _CHORD + _dots("12"): (pg.K_F2, 0)},
@@ -64,8 +73,15 @@ IN_PLAY = {
 HOLDS = {
     "led-auto-race": (pg.K_UP, pg.K_DOWN), "led-baseball": (pg.K_RIGHT,),
     "led-basketball": (pg.K_SPACE,), "led-bowling": (pg.K_SPACE,),
-    "led-golf": (pg.K_SPACE,), "led-sub-chase": (pg.K_SPACE,)}
+    "led-golf": (pg.K_SPACE,), "led-sub-chase": (pg.K_SPACE,),
+    "led-hockey": (pg.K_SPACE,), "led-soccer": (pg.K_SPACE,),
+    "led-ski-slalom": (pg.K_UP, pg.K_DOWN)}
 TAP = 0.06                     # seconds that a tap lasts
+# A guard ends by itself, so without a release it stays up for its full time,
+# or until the next press.
+GUARDS = {folder: pg.K_x for folder in (
+    "led-boxing", "led-fencing", "led-karate", "led-street-fighting")}
+GUARD_TAP = 1.3
 
 
 def translate(code: int, folder: str, playing: bool) -> tuple[int, int]:
@@ -97,6 +113,8 @@ class Presses:
         self.has_down: set[int] = set()      # codes that tell down from up
         self.taps: list[list] = []           # [seconds left, key, mods]
         self.latched: tuple | None = None
+        # Does the key that just went down start something that is held?
+        self.holding = lambda: True
 
     def event(self, code: int, action: int, playing: bool, mods: int = 0):
         braille = code >= 3000
@@ -117,16 +135,21 @@ class Presses:
             yield from self.tap(key, own, playing)
 
     def tap(self, key: int, mods: int, playing: bool):
+        guard = GUARDS.get(self.folder) if playing else None
+        for old in [tap for tap in self.taps if tap[1] == guard]:
+            self.taps.remove(old)
+            yield old[1], old[2], False
         before, self.latched = self.latched, None
         if before:
             yield *before, False
             if before[0] == key:
                 return
         yield key, mods, True
-        if playing and key in HOLDS.get(self.folder, ()):
+        if playing and key in HOLDS.get(self.folder, ()) and self.holding():
             self.latched = key, mods
         else:
-            self.taps.append([TAP, key, mods])
+            self.taps.append([GUARD_TAP if key == guard else TAP, key,
+                              mods])
 
     def update(self, seconds: float):
         for tap in list(self.taps):

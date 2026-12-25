@@ -1,8 +1,25 @@
 """Changes the games' words from a PC and its keys to the Orbit Speak."""
 import re
 
+
+def dots(**keys) -> list:
+    """Letters that are a dot in play: z=3 makes "press Z" "press dot 3"."""
+    return [rule for letter, dot in keys.items() for rule in (
+        (rf"(^|\. ){letter.upper()}\b", rf"\1Dot {dot}"),
+        (rf"\b{letter.upper()}\b", f"dot {dot}"))]
+
+
 # For one game only. These come first.
 OWN = {
+    "led-boxing": dots(z=3, x=6, c=4, v=1),
+    "led-fencing": dots(z=3, x=6, c=4, q=2, w=5),
+    "led-hockey": dots(x=3, p=6, q=1),
+    "led-karate": dots(z=3, x=6, c=4, v=1, q=2, e=5),
+    "led-soccer": dots(x=3, p=6),
+    "led-street-fighting": [
+        (r"You can see and hear 12", "You can hear 12"),
+        *dots(z=3, x=6, c=4)],
+    "led-wrestling": dots(z=3, x=6, c=4),
     "led-football": [
         (r"Hold Shift with an arrow to listen that way without moving\.",
          "To listen without moving, press dot 1 for the row above, dot 4 for "
@@ -82,6 +99,7 @@ OWN = {
         (r"\bF6\b", "Space with P"), (r"\bF8\b", "Space with G")]}
 # For every game.
 ALL = [
+    (r"\b(goes up|higher up) in the picture\b", r"\1"),
     (r" Or click with the mouse\.", ""),
     (r" Press (it|F1) again for the full help( in your web browser)?\.",
      r" Press \1 again for how to play."),
@@ -89,7 +107,7 @@ ALL = [
     (r"\bEscape\b", "Space with Z"),
     (r"\bBackspace\b", "Dot 7"),
     (r"(?<=, )Dot 7|(?<=or )Dot 7|(?<=and )Dot 7", "dot 7"),
-    (r"\bthe Space bar\b", "Space"), (r"\bSpace bar\b", "Space"),
+    (r"\b[Tt]he Space bar\b", "Space"), (r"\bSpace bar\b", "Space"),
     (r"\bEnter\b", "Select")]
 
 
