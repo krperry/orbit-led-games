@@ -9,6 +9,27 @@ def dots(**keys) -> list:
         (rf"\b{letter.upper()}\b", f"dot {dot}"))]
 
 
+PUSH = [                        # hockey and soccer
+    (r"Tap the Space bar to push", "Press dot 2 to push"),
+    (r"Press Space to start, then hold it to shoot",
+     "Press Space to start. To shoot, press it, and press it again on the "
+     "bell"),
+    (r"([Tt])o shoot, hold the Space bar and let go\b",
+     r"\1o shoot, press Space, and press it again"),
+    (r"Hold it to shoot, and let go on the bell",
+     "Press Space to shoot, and press it again on the bell"),
+    (r"While you hold the Space bar,", "While the power climbs,")]
+SPEED = [                       # auto race and ski slalom
+    (r"Hold Up Arrow to go faster,? and Down Arrow to brake\.",
+     "Press Up Arrow to go faster, and press it again to stop that. Down "
+     "Arrow brakes in the same way."),
+    (r"Then hold Up Arrow again\.",
+     "Then you drive on, if Up Arrow is still on."),
+    (r"[Hh]old Down Arrow until you stop", "press Down Arrow to stop"),
+    (r"\bHold Up Arrow", "Press Up Arrow"),
+    (r"\bhold Up Arrow", "press Up Arrow")]
+
+
 # For one game only. These come first.
 OWN = {
     "led-boxing": [
@@ -25,11 +46,18 @@ OWN = {
          r"A, S and D, F to punch, G to block\.",
          "Player 1: arrows, Select to punch, dot 8 to block. Player 2: dots "
          "1, 4, 3 and 6 to move, dot 2 to punch, dot 5 to block."),
+        (r"X blocks with your left arm, as long as you hold it\.",
+         "Dot 6 blocks with your left arm, until you press it again."),
+        (r"let go of X, and press it again\.", "press dot 6 to block again."),
         *dots(z=3, x=6, c=4, v=1)],
-    "led-fencing": dots(z=3, x=6, c=4, q=2, w=5),
-    "led-hockey": dots(x=3, p=6, q=1),
+    "led-fencing": [
+        (r"a third of a second, however long you hold the key\.",
+         "a third of a second."),
+        *dots(z=3, x=6, c=4, q=2, w=5)],
+    "led-auto-race": SPEED, "led-ski-slalom": SPEED,
+    "led-hockey": [*PUSH, *dots(x=3, p=6, q=1)],
     "led-karate": dots(z=3, x=6, c=4, v=1, q=2, e=5),
-    "led-soccer": dots(x=3, p=6),
+    "led-soccer": [*PUSH, *dots(x=3, p=6)],
     "led-street-fighting": [
         (r"You can see and hear 12", "You can hear 12"),
         *dots(z=3, x=6, c=4)],
@@ -51,8 +79,12 @@ OWN = {
          "Settings, in the main menu, has two choices."),
         (r"The opening announcement can be on or off\. So can .*", "")],
     "led-baseball": [
+        (r"Hold R, or Right Arrow, until your runners stop\.",
+         "Press Right Arrow, and your runners go on until they are done."),
         (r"([Hh])old R, or Right Arrow,", r"\1old Right Arrow"),
         (r"([Hh])old R\b", r"\1old Right Arrow"),
+        (r"\bHold Right Arrow", "Press Right Arrow"),
+        (r"\bhold Right Arrow", "press Right Arrow"),
         (r"F1 or H tells", "F1 tells"),
         (r"Enter is the SCORE key of the handheld\. ", "")],
     "led-basketball": [
@@ -60,8 +92,14 @@ OWN = {
          "ticks: low ones before it mean left, and high ones after it mean "
          "right.")],
     "led-bowling": [
-        (r"Hold A to tilt the game to the left, or D to the right",
-         "Hold dot 3 to tilt the game to the left, or dot 6 to the right"),
+        (r"Hold A to tilt the game to the left, or D to the right\. A short "
+         r"press moves the ball one column\. If you hold the key too long, "
+         r"the ball falls into the gutter\.",
+         "Press dot 3 to tilt the game to the left, or dot 6 to the right. "
+         "Each press moves the ball one column. After too many, the ball "
+         "falls into the gutter."),
+        (r"First let go of the power on the bell",
+         "First stop the power on the bell"),
         (r"([Pp])ress A or D to curve", r"\1ress dot 3 or dot 6 to curve"),
         (r"\b(press|then) A once", r"\1 dot 3 once"),
         (r"([Pp])ress A or D\b", r"\1ress Left or Right Arrow")],
@@ -78,6 +116,9 @@ OWN = {
          r"headphones\.", "Use headphones if the other player is near."),
         (r"do not look or listen now", "do not listen now")],
     "led-golf": [
+        (r"hold (the )?Space( bar)? until about light 17",
+         "press Space, and press it again at about light 17"),
+        (r"Let go two lights early", "Stop two lights early"),
         (r"Tab for the score card", "T for the score card"),
         (r"Aim with Left and Right Arrow\. On the short",
          "Aim with Left and Right Arrow, or with dots 3 and 6 for small "
@@ -87,6 +128,7 @@ OWN = {
          r"arrows\.", "rest your fingers on dots 2, 1, 4 and 5, and use Left "
          "and Right Arrow for the bins."),
         (r"one key only: A\.", "one key only: dot 2."),
+        (r"\bon A and F\b", "on dots 2 and 5"),
         (r"two tracks, A and F,", "two tracks, dots 2 and 5,"),
         (r"\bA, S, D (or|and) F\b", r"dots 2, 1, 4 \1 5"),
         *((rf"\b(on|to|from|track|is) {letter}\b", rf"\1 dot {dot}")
@@ -97,6 +139,14 @@ OWN = {
         (r"Shift or Up Arrow raises", "Up Arrow raises"),
         (r"Shift raises", "Up Arrow raises")],
     "led-sub-chase": [
+        (r"Tap the Space bar to drop a marker right below you\. Or hold it, "
+         r"press arrow keys to aim up to 2 steps away, and let go\.",
+         "Press Space twice to drop a marker right below you. Between the "
+         "two, you can aim up to 2 steps away with the arrow keys."),
+        (r"tap the Space bar to drop a marker, or hold it and aim with the "
+         r"arrow keys\.",
+         "press Space, aim with the arrow keys if you like, and press Space "
+         "again to drop a marker."),
         (r"you can hear and see the target", "you can hear the target")],
     "led-tank-battle": [
         (r"hold Space and press the arrow toward the enemy\.",
@@ -139,7 +189,14 @@ ALL = [
     (r"\bBackspace\b", "Dot 7"),
     (r"(?<=, )Dot 7|(?<=or )Dot 7|(?<=and )Dot 7", "dot 7"),
     (r"\b[Tt]he Space bar\b", "Space"), (r"\bSpace bar\b", "Space"),
-    (r"\bEnter\b", "Select")]
+    (r"\bEnter\b", "Select"),
+    # What a PC player holds is on after one press, and off after the next.
+    # Only an arrow that you walk with is held here too.
+    *((rf"\b{old} (Space|dot \d)\b", rf"{new} \1") for old, new in (
+        ("Hold", "Press"), ("hold", "press"))),
+    (r"\bLet go of Space\b", "Press Space again"),
+    (r"\blet go of Space\b", "press Space again"),
+    (r"\bLet go\b", "Press it again"), (r"\blet go\b", "press it again")]
 
 
 class Phrases:

@@ -157,6 +157,12 @@ class GameActivity : OlympusActivity(), Leavable {
 
     override fun onKeyboardEvent(olympusKeyEvent: OlympusKeyEvent): Boolean {
         val android = olympusKeyEvent.androidKeyEvent
+        if (Log.isLoggable("LedGames", Log.DEBUG)) {
+            Log.d(
+                "LedGames",
+                "key ${olympusKeyEvent.keyCode} action ${olympusKeyEvent.action} android $android",
+            )
+        }
         game?.callAttr(
             "key", android?.keyCode ?: olympusKeyEvent.keyCode, olympusKeyEvent.action,
             android?.isShiftPressed == true, android?.isCtrlPressed == true,

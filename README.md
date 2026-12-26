@@ -86,19 +86,29 @@ In Baseball, Football and the extended games these are different:
 | Football | Dots 1, 4, 3 and 6 listen up, down, left and right; Select is status and next play; B is the rows beside you |
 | Golf | Dots 3 and 6 aim in small steps; T is the score card |
 | Gravity | Dots 2, 1, 4 and 5 are the four tracks |
-| Hockey | Dot 3 changes the aim, and dot 6 takes the puck; with two players, dots 1 and 6 are for the face-off |
+| Hockey | Dot 2 pushes the puck, dot 3 changes the aim, and dot 6 takes the puck; with two players, dots 1 and 6 are for the face-off |
 | Karate | Dot 3 is a long tag, dot 6 guards, dot 4 steps away, dot 1 is a feint, and dots 2 and 5 are low and high |
-| Soccer | Dot 3 changes the aim, and dot 6 takes the ball |
+| Soccer | Dot 2 pushes the ball, dot 3 changes the aim, and dot 6 takes the ball |
 | Street Fighting | Dot 3 is a pulse, dot 6 guards, and dot 4 steps away |
 | Tank Battle | Dots 3 and 6 turn on the spot |
 | Codebreaker | Numbers are computer braille, low in the cell |
 | Wrestling | Dot 6 resists, dot 4 releases, and dot 3 is strong control |
 
-Some games ask you to hold a key and let go. If the device does not report
-when a braille key is let go, the first press holds it and the next press lets
-go. A guard then stays up for its full time, or until the next press.
+Space and the dots cannot tell a game when you let go of them. So a key that
+you hold in the Windows games works with two presses here: the first press
+starts it, and the next one stops it. In Bowling, Space starts the power, and
+Space again throws. It is the same for:
+
+- the power in Basketball, Bowling, Golf, Hockey and Soccer
+- aiming a marker in Sub Chase
+- faster and slower, with Up and Down Arrow, in Auto Race and Ski Slalom
+- running with Right Arrow in Baseball
+- a guard or a block, which may also end by itself
+
+The arrows that you walk with can still be held.
 
 A USB or Bluetooth keyboard works too, with the keys of the Windows games.
+There you hold keys as on Windows.
 
 ## Left and right
 

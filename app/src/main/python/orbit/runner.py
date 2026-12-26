@@ -65,7 +65,7 @@ class Runner:
         self.pg.Channel.made.clear()
         self.keys = importlib.import_module("orbit.keys")
         self.presses = self.keys.Presses(folder)
-        self.presses.holding = self.holding
+        self.presses.active = self.still_on
         self.phrases = importlib.import_module("orbit.phrases").Phrases(
             folder)
         sys.modules["webbrowser"].open = self.show_manual
@@ -97,7 +97,22 @@ class Runner:
             app.greet(1.0)
         self.wide = bool(self.host.stereo())
         self.set_speakers(app)
+        if hasattr(app, "on_judged"):
+            self.judge_early_guards(app)
         return app
+
+    @staticmethod
+    def judge_early_guards(app) -> None:
+        """In practice, a guard that was up before the windup has no time in
+        Boxing, Fencing and Karate, and saying how early it was would stop
+        the game. How long the guard has been up is the answer."""
+        judged = app.on_judged
+
+        def on_judged(how, early, *more):
+            if early is None and how == "blocked":
+                early = app.game.fighters[0].risen
+            judged(how, early, *more)
+        app.on_judged = on_judged
 
     def set_speakers(self, app) -> None:
         """Stereo with headphones. The device's own speaker needs ticks."""
@@ -209,13 +224,30 @@ class Runner:
         return (self.keys.TWO if getattr(original, "two", False)
                 else self.keys.ORIGINAL)
 
-    def holding(self) -> bool:
-        """In hockey and soccer Space also starts things, without a hold.
-        So it does in the original golf."""
-        if self.playing() == self.keys.ORIGINAL:
-            return self.app.game.state == "power"
-        return self.folder not in ("led-hockey", "led-soccer") or (
-            self.app.game is not None and self.app.game.state == "meter")
+    def still_on(self, key: int) -> bool:
+        """Is the game still doing what this held key started?
+
+        Space also starts games, and a guard or a run may end by itself.
+        """
+        app, pg = self.app, self.pg
+        game, playing = app.game, self.playing()
+        if not playing or game is None:
+            return False
+        if playing == self.keys.TWO:
+            return game.boxers[key == pg.K_g].wants_block
+        if key == pg.K_x:
+            if playing == self.keys.ORIGINAL:
+                return game.boxers[0].wants_block
+            you = getattr(game, "you", None) or game.fighters[0]
+            return you.phase == "guard"
+        if self.folder == "led-baseball":
+            return (game.run_held and not game.run_blocked
+                    and game.state not in ("ready", "half", "over"))
+        if self.folder == "led-sub-chase":
+            return game.aim is not None
+        if key == pg.K_SPACE:
+            return game.state in ("power", "charge", "meter")
+        return key in app.held           # faster and slower
 
     def lose_focus(self) -> None:
         app = self.app

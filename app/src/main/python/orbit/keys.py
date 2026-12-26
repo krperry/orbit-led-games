@@ -2,6 +2,9 @@
 import pygame as pg
 
 DOWN, UP, REPEAT, CHORD, LONG = range(5)       # the SDK's key actions
+# What an Orbit Speak sends, as recorded on one: Select and the arrows tell
+# DOWN and UP. Space and the dots tell only UP, after a short press. A long
+# press tells LONG and then REPEAT every 0.8 seconds, and nothing at its end.
 LEAVE = -1                     # Space with Z, or Space with dots 1 5
 
 # The SDK numbers a chord 3200 plus 1, 2, 4, 8, 16, 32 for dots 1 to 6. With
@@ -54,10 +57,14 @@ _DUEL = {3003: (pg.K_z, 0), 3006: (pg.K_x, 0), 3004: (pg.K_c, 0)}
 IN_PLAY = {
     "led-boxing": {**_DUEL, 3001: (pg.K_v, 0)},
     "led-fencing": {**_DUEL, 3002: (pg.K_q, 0), 3005: (pg.K_w, 0)},
-    "led-hockey": {3001: (pg.K_q, 0), 3003: (pg.K_x, 0), 3006: (pg.K_p, 0)},
+    # Shift with Space is a quick tap, which pushes the puck or the ball. Two
+    # presses of Space are too slow for that.
+    "led-hockey": {3001: (pg.K_q, 0), 3002: (pg.K_SPACE, SHIFT),
+                   3003: (pg.K_x, 0), 3006: (pg.K_p, 0)},
     "led-karate": {**_DUEL, 3001: (pg.K_v, 0), 3002: (pg.K_q, 0),
                    3005: (pg.K_e, 0)},
-    "led-soccer": {3003: (pg.K_x, 0), 3006: (pg.K_p, 0)},
+    "led-soccer": {3002: (pg.K_SPACE, SHIFT), 3003: (pg.K_x, 0),
+                   3006: (pg.K_p, 0)},
     "led-street-fighting": _DUEL, "led-wrestling": _DUEL,
     "led-football": {3001: (pg.K_UP, SHIFT), 3004: (pg.K_DOWN, SHIFT),
                      3018: (pg.K_s, 0), 3008: (pg.K_s, 0),
@@ -68,20 +75,19 @@ IN_PLAY = {
     "led-word-arcade": {_WITH_SPACE + _dots("124"): (pg.K_F3, 0)},
     "led-golf": {_CHORD + _dots("2345"): (pg.K_TAB, 0)}}
 
-# Keys that are held. If the device cannot tell when such a key is let go,
-# the first press holds it and the next one lets go.
+# Keys that a PC player holds. Space and the dots cannot tell when they are let
+# go, so here the first press starts it and the next one stops it. Of the keys
+# in one group, only one can be on: a press of another one ends it.
+_POWER, _SPEED, _GUARD = (pg.K_SPACE,), (pg.K_UP, pg.K_DOWN), (pg.K_x,)
 HOLDS = {
-    "led-auto-race": (pg.K_UP, pg.K_DOWN), "led-baseball": (pg.K_RIGHT,),
-    "led-basketball": (pg.K_SPACE,), "led-bowling": (pg.K_SPACE,),
-    "led-golf": (pg.K_SPACE,), "led-sub-chase": (pg.K_SPACE,),
-    "led-hockey": (pg.K_SPACE,), "led-soccer": (pg.K_SPACE,),
-    "led-ski-slalom": (pg.K_UP, pg.K_DOWN)}
+    "led-auto-race": (_SPEED,), "led-baseball": ((pg.K_RIGHT,),),
+    "led-basketball": (_POWER,), "led-bowling": (_POWER,),
+    "led-golf": (_POWER,), "led-sub-chase": (_POWER,),
+    "led-hockey": (_POWER,), "led-soccer": (_POWER,),
+    "led-ski-slalom": (_SPEED,), "led-boxing": (_GUARD,),
+    "led-fencing": (_GUARD,), "led-karate": (_GUARD,),
+    "led-street-fighting": (_GUARD,)}
 TAP = 0.06                     # seconds that a tap lasts
-# A guard ends by itself, so without a release it stays up for its full time,
-# or until the next press.
-GUARDS = {folder: pg.K_x for folder in (
-    "led-boxing", "led-fencing", "led-karate", "led-street-fighting")}
-GUARD_TAP = 1.3
 
 # What is played: an extended game (or one with only one kind), an original,
 # or an original with two boxers at one keyboard. A menu is False.
@@ -104,10 +110,16 @@ TWO_BOXERS = {
     3006: (pg.K_d, 0), 3002: (pg.K_f, 0), 3005: (pg.K_g, 0),
     **{_CHORD + _dots(dots): (ord(digit), 0) for dots, digit in zip(
         ("234", "123", "1234", "2345"), "1234")}}       # S, L, P and T
-HANDS = ({pg.K_UP, pg.K_DOWN, pg.K_LEFT, pg.K_RIGHT, pg.K_PERIOD,
-          pg.K_COMMA},
-         {pg.K_w, pg.K_s, pg.K_a, pg.K_d, pg.K_f, pg.K_g})
-HOLDS_IN_ORIGINAL = {"led-golf": (pg.K_SPACE,)}
+HOLDS_IN_ORIGINAL = {"led-golf": (_POWER,), "led-boxing": (_GUARD,)}
+HOLDS_OF_TWO = ((pg.K_COMMA,), (pg.K_g,))        # each boxer has a block
+
+
+def hold_group(folder: str, playing, key: int) -> tuple:
+    """The keys that this one takes turns with, or () if it is no hold."""
+    groups = (HOLDS_OF_TWO if playing == TWO else
+              HOLDS_IN_ORIGINAL.get(folder, ()) if playing == ORIGINAL else
+              HOLDS.get(folder, ()) if playing else ())
+    return next((group for group in groups if key in group), ())
 
 
 def key_map(folder: str, playing) -> dict:
@@ -117,14 +129,6 @@ def key_map(folder: str, playing) -> dict:
     if playing == ORIGINAL:
         return IN_ORIGINAL.get(folder, {})
     return IN_PLAY.get(folder, {}) if playing else {}
-
-
-def guards(folder: str, playing, key: int) -> tuple:
-    """The guards that a press of this key ends."""
-    if playing == TWO:                   # not the other player's
-        return tuple(block for block, hand in zip(
-            (pg.K_COMMA, pg.K_g), HANDS) if key in hand)
-    return (GUARDS[folder],) if playing and folder in GUARDS else ()
 
 
 def translate(code: int, folder: str, playing) -> tuple[int, int]:
@@ -145,9 +149,8 @@ def translate(code: int, folder: str, playing) -> tuple[int, int]:
 class Presses:
     """Turns the device's key events into presses and releases.
 
-    Yields (key, mods, whether it goes down). Holding a key never presses it
-    again. The SDK does not say if a braille key comes as down and up or as
-    one chord, so both work.
+    Yields (key, mods, whether it goes down). A key that a PC player holds is
+    on after one press and off after the next. A PC keyboard still holds.
     """
 
     def __init__(self, folder: str):
@@ -155,44 +158,50 @@ class Presses:
         self.down: dict[int, tuple] = {}     # code: what it was pressed as
         self.has_down: set[int] = set()      # codes that tell down from up
         self.taps: list[list] = []           # [seconds left, key, mods]
-        self.latched: tuple | None = None
-        # Does the key that just went down start something that is held?
-        self.holding = lambda: True
+        self.on: dict[int, int] = {}         # key: mods, of what is held
+        # Is the game still doing what this key started? It may end alone.
+        self.active = lambda key: True
 
     def event(self, code: int, action: int, playing, mods: int = 0):
         braille = code >= 3000
         key, own = (translate(code, self.folder, playing) if braille
                     else (KEYBOARD.get(code, 0), mods))
+        group = () if not braille or own & SHIFT else hold_group(
+            self.folder, playing, key)
         if action == DOWN:
             self.has_down.add(code)
             if key and code not in self.down:
-                self.down[code] = key, own
-                yield key, own, True
+                self.down[code] = () if group else (key, own)
+                if group:
+                    yield from self.toggle(key, own, group)
+                else:
+                    yield key, own, True
         elif action == UP and code in self.has_down:
-            if code in self.down:
-                yield *self.down.pop(code), False
-        elif action in (UP, CHORD) and code not in self.down and key and (
-                action == CHORD or code not in self.has_down):
+            if self.down.get(code):
+                yield *self.down[code], False
+            self.down.pop(code, None)
+        elif action in (UP, CHORD, LONG) and code not in self.down and key \
+                and (action != UP or code not in self.has_down):
             if action == CHORD:          # its release is not another press
                 self.has_down.add(code)
-            yield from self.tap(key, own, playing)
+            if group:
+                yield from self.toggle(key, own, group)
+            else:
+                yield key, own, True
+                self.taps.append([TAP, key, own])
 
-    def tap(self, key: int, mods: int, playing):
-        ends = guards(self.folder, playing, key)
-        for old in [tap for tap in self.taps if tap[1] in ends]:
-            self.taps.remove(old)
-            yield old[1], old[2], False
-        before, self.latched = self.latched, None
-        if before:
-            yield *before, False
-            if before[0] == key:
-                return
+    def toggle(self, key: int, mods: int, group: tuple):
+        """The first press starts it, and the next one stops it."""
+        was_on = key in self.on and self.active(key)
+        for other in [other for other in self.on if other in group]:
+            yield other, self.on.pop(other), False
+        if was_on:
+            return
         yield key, mods, True
-        holds = HOLDS_IN_ORIGINAL if playing == ORIGINAL else HOLDS
-        if playing and key in holds.get(self.folder, ()) and self.holding():
-            self.latched = key, mods
-        else:
-            self.taps.append([GUARD_TAP if key in ends else TAP, key, mods])
+        if self.active(key):
+            self.on[key] = mods
+        else:                            # it did something else, or nothing
+            self.taps.append([TAP, key, mods])
 
     def update(self, seconds: float):
         for tap in list(self.taps):
@@ -200,8 +209,10 @@ class Presses:
             if tap[0] <= 0:
                 self.taps.remove(tap)
                 yield tap[1], tap[2], False
+        for key in [key for key in self.on if not self.active(key)]:
+            yield key, self.on.pop(key), False       # the game ended it
 
     def forget(self) -> None:
         self.down.clear()
         self.taps.clear()
-        self.latched = None
+        self.on.clear()

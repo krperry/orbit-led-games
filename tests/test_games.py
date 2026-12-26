@@ -33,6 +33,13 @@ def practise(folder, line):
     return player
 
 
+def has_ball(game):
+    """You can shoot now."""
+    return game.state == "live" and not (
+        getattr(game, "computer_has_puck", False)
+        or getattr(game, "computer_has_ball", False))
+
+
 def kinds(folder):
     """The types of game that it has."""
     return tuple(getattr(sys.modules["main"].App, "GAMES", ("",))
@@ -185,9 +192,8 @@ class KeyTest(unittest.TestCase):
 
     def test_down_and_up(self):
         self.assertEqual(
-            [(32, 0, True), (32, 0, False)],
-            self.events("led-golf", (SPACE, 0), (SPACE, 2), (SPACE, 0),
-                        (SPACE, 1)))
+            [(1001, 0, True), (1001, 0, False)],
+            self.events("led-golf", (UP, 0), (UP, 2), (UP, 0), (UP, 1)))
 
     def test_chord_with_a_release_is_one_press(self):
         code = cell("s")
@@ -199,22 +205,29 @@ class KeyTest(unittest.TestCase):
         self.assertEqual([(ord("s"), 0, True)],
                          self.events("led-golf", (code, 1)))
 
-    def test_a_held_key_without_releases_is_let_go_by_the_next_press(self):
+    def test_a_held_key_is_on_and_then_off(self):
+        """However the device tells it, with a long press or a short one."""
+        for first in (1, 3, 4):
+            for second in (1, 3, 4):
+                if 3 in (first, second) and first != second:
+                    continue             # no key tells it both ways
+                with self.subTest(first=first, second=second):
+                    self.assertEqual(
+                        [(32, 0, True), (32, 0, False)],
+                        self.events("led-golf", (SPACE, first), (SPACE, 2),
+                                    (SPACE, 2), (SPACE, second)))
+
+    def test_a_pc_keyboard_still_holds(self):
         self.assertEqual(
             [(32, 0, True), (32, 0, False)],
-            self.events("led-golf", (SPACE, 3), (SPACE, 3)))
+            self.events("led-golf", (62, 0), (62, 2), (62, 1)))
 
-    def test_a_guard_without_a_release_stays_up(self):
-        Player("led-boxing")
-        from orbit import keys
-        presses, guard = keys.Presses("led-boxing"), ord("x")
-        self.assertEqual([(guard, 0, True)],
-                         list(presses.event(3006, 3, True)))
-        self.assertEqual([], list(presses.update(0.8)))
+    def test_faster_ends_slower(self):
         self.assertEqual(
-            [(guard, 0, False), (guard, 0, True)],
-            list(presses.event(3006, 3, True)))
-        self.assertEqual([(guard, 0, False)], list(presses.update(1.4)))
+            [(1001, 0, True), (1001, 0, False), (1002, 0, True),
+             (1002, 0, False)],
+            self.events("led-auto-race", (UP, 0), (UP, 1), (DOWN, 0),
+                        (DOWN, 1), (DOWN, 0), (DOWN, 1)))
 
     def test_dots_are_the_actions_of_a_duel(self):
         for folder, code, letter in (
@@ -251,13 +264,95 @@ class KeyTest(unittest.TestCase):
 
 
 class PlayTest(unittest.TestCase):
-    def test_holding_makes_a_golf_swing(self):
+    def test_two_presses_make_a_golf_swing(self):
         player = play("led-golf", "Nine holes")
         player.wait(2)
-        player.press(SPACE, hold=1.5)
-        player.wait(0.2)
-        self.assertTrue(any("light" in text for text in player.host.said)
-                        or player.app.game.state in ("flight", "roll"))
+        for state in ("charge", "flight"):
+            player.run.handle((SPACE, 1, 0))
+            self.assertEqual(state, player.app.game.state)
+            player.wait(1.5 if state == "charge" else 0)
+
+    def test_two_presses_make_a_shot(self):
+        for folder in ("led-basketball", "led-hockey", "led-soccer"):
+            with self.subTest(folder):
+                player = play(folder, "Play the computer")
+                for _ in range(400):         # until you have the ball
+                    if has_ball(player.app.game):
+                        break
+                    player.run.handle((SPACE, 1, 0))
+                    player.wait(0.5)
+                player.run.handle((SPACE, 1, 0))
+                self.assertEqual("meter", player.app.game.state)
+                player.wait(0.3)
+                self.assertEqual("meter", player.app.game.state)
+                player.run.handle((SPACE, 1, 0))
+                self.assertNotEqual("meter", player.app.game.state)
+
+    def test_dot_2_pushes(self):
+        for folder in ("led-hockey", "led-soccer"):
+            with self.subTest(folder):
+                player = play(folder, "Play the computer")
+                for _ in range(400):
+                    if has_ball(player.app.game):
+                        break
+                    player.run.handle((SPACE, 1, 0))
+                    player.wait(0.5)
+                player.run.handle((3002, 1, 0))
+                player.wait(0.1)
+                self.assertEqual("loose", player.app.game.state)
+
+    def test_two_presses_make_the_power_of_a_bowl(self):
+        player = play("led-bowling", "Simple game")
+        for _ in range(9):
+            if player.app.game.state == "power":
+                break
+            player.run.handle((SPACE, 1, 0))
+            player.wait(0.5)
+        self.assertEqual("power", player.app.game.state)
+        player.run.handle((SPACE, 1, 0))
+        self.assertNotEqual("power", player.app.game.state)
+
+    def test_up_arrow_stays_on(self):
+        for folder in ("led-auto-race", "led-ski-slalom"):
+            with self.subTest(folder):
+                player = play(folder, list(sys.modules["main"].App.GAMES[
+                    "extended"])[0] if Player(folder) else "")
+                player.run.handle((SPACE, 1, 0))
+                player.press(UP)
+                player.wait(0.5)
+                import pygame
+                self.assertIn(pygame.K_UP, player.app.held)
+                player.press(UP)
+                self.assertNotIn(pygame.K_UP, player.app.held)
+
+    def test_a_guard_before_the_windup_does_not_stop_the_practice(self):
+        for folder in ("led-boxing", "led-fencing", "led-karate"):
+            with self.subTest(folder):
+                player = practise(folder, "Reading one windup")
+                player.app.game.fighters[0].risen = 0.4
+                player.host.said.clear()
+                player.app.on_judged("blocked", None)
+                player.wait(1)
+                self.assertIn("Blocked. You were 0.4 seconds early.",
+                              player.host.said)
+
+    def test_a_guard_that_ended_goes_up_with_one_press(self):
+        for folder in ("led-boxing", "led-fencing", "led-karate"):
+            with self.subTest(folder):
+                player = practise(folder, "Reading one windup")
+                player.press(SPACE)
+                while player.app.game.state != "live":
+                    player.wait(0.05)
+                me = player.app.game.fighters[0]
+                player.run.handle((3006, 1, 0))
+                self.assertEqual("guard", me.phase)
+                for _ in range(500):
+                    player.wait(0.02)
+                    if me.phase == "idle" and me.guard_wait <= 0:
+                        break
+                self.assertEqual({}, player.run.presses.on)
+                player.run.handle((3006, 1, 0))
+                self.assertEqual("guard", me.phase)
 
     def test_dot_6_guards_in_boxing(self):
         player = practise("led-boxing", "Reading one windup")
@@ -272,7 +367,7 @@ class PlayTest(unittest.TestCase):
         player.run.handle((SPACE, 3, 0))
         player.wait(0.2)
         self.assertEqual("face", player.app.game.state)
-        self.assertIsNone(player.run.presses.latched)
+        self.assertEqual({}, player.run.presses.on)
         while "drop" not in str(player.app.message).lower() \
                 and player.app.message != "Now!":
             player.wait(0.01)
@@ -362,15 +457,15 @@ class OriginalTest(unittest.TestCase):
         self.assertEqual("power", player.app.game.state)
         player.run.handle((SPACE, 3, 0))
         self.assertEqual("moves", player.app.game.state)
-        self.assertIsNone(player.run.presses.latched)
+        self.assertEqual({}, player.run.presses.on)
 
     def test_dots_3_and_6_tilt_in_bowling(self):
         for code, way in ((3003, -1), (3006, 1)):
             player = play("led-bowling", kind="original")
             player.press(SPACE)
-            player.run.handle((code, 0, 0))
-            self.assertEqual(way, player.app.game.tilt)
             player.run.handle((code, 1, 0))
+            self.assertEqual(way, player.app.game.tilt)
+            player.wait(0.1)                 # one press is one column
             self.assertEqual(0, player.app.game.tilt)
 
     def test_dot_6_blocks_in_boxing(self):
@@ -378,8 +473,10 @@ class OriginalTest(unittest.TestCase):
         player.press(SPACE)
         while player.app.game.state != "live":
             player.wait(0.05)
-        player.run.handle((3006, 0, 0))
-        self.assertTrue(player.app.game.boxers[0].wants_block)
+        for up in (True, False):
+            player.run.handle((3006, 1, 0))
+            player.wait(0.5)
+            self.assertEqual(up, player.app.game.boxers[0].wants_block)
 
     def test_two_boxers_have_their_own_keys(self):
         player = Player("led-boxing")
@@ -433,9 +530,9 @@ class OriginalTest(unittest.TestCase):
                 player.run.manual_page()])
             self.assertNotIn("Sounds for blind", said[folder])
         for folder, words in (
-                ("led-boxing", "hold dot 6 before"),
+                ("led-boxing", "press dot 6 before"),
                 ("led-boxing", "Select to punch and dot 8 to block"),
-                ("led-bowling", "Hold dot 3 to tilt"),
+                ("led-bowling", "Press dot 3 to tilt"),
                 ("led-codebreaker", "C takes back all"),
                 ("led-tank-battle", "press dot 1 for up"),
                 ("led-word-arcade", "Space with N is a new scramble")):
