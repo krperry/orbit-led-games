@@ -69,7 +69,7 @@ GUIDE = [
 
 
 class App(OriginalFirst, Bout):
-    NAME, VERSION = "LED Boxing", "1.2.0"
+    NAME, VERSION = "LED Boxing", "1.2.1"
     GAME = Game
     CHANNELS = {**Bout.CHANNELS, "yours": "Player volume",
                 "theirs": "Opponent volume"}

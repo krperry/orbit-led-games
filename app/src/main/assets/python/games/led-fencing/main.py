@@ -68,7 +68,7 @@ GUIDE = [
 
 
 class App(Bout):
-    NAME, VERSION = "LED Fencing", "1.1.0"
+    NAME, VERSION = "LED Fencing", "1.1.1"
     GAME = Game
     FIELD, TOUCH = "piste", "touch"
     ACTIONS = ("fast touch", "long touch")

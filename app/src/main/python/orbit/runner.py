@@ -97,22 +97,7 @@ class Runner:
             app.greet(1.0)
         self.wide = bool(self.host.stereo())
         self.set_speakers(app)
-        if hasattr(app, "on_judged"):
-            self.judge_early_guards(app)
         return app
-
-    @staticmethod
-    def judge_early_guards(app) -> None:
-        """In practice, a guard that was up before the windup has no time in
-        Boxing, Fencing and Karate, and saying how early it was would stop
-        the game. How long the guard has been up is the answer."""
-        judged = app.on_judged
-
-        def on_judged(how, early, *more):
-            if early is None and how == "blocked":
-                early = app.game.fighters[0].risen
-            judged(how, early, *more)
-        app.on_judged = on_judged
 
     def set_speakers(self, app) -> None:
         """Stereo with headphones. The device's own speaker needs ticks."""

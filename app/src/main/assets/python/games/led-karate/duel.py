@@ -640,7 +640,8 @@ class Rival:
         if self.wait > 0 or g.fighters[1].phase != IDLE:
             return
         self.wait = DRILL_GAP + g.windup_time(g.sport.actions[1])
-        g.trial.guarded = None
+        if g.fighters[0].phase != GUARD:     # one that is up still counts
+            g.trial.guarded = None
         g.fighters[1].energy = FULL
         if g.zones and drill == "mixed":
             g.fighters[1].zone = self.dice.randrange(len(g.zones))

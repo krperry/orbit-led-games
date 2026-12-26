@@ -70,7 +70,7 @@ GUIDE = [
 
 
 class App(Bout):
-    NAME, VERSION = "LED Karate", "1.1.0"
+    NAME, VERSION = "LED Karate", "1.1.1"
     GAME = Game
     FIELD, TOUCH = "mat", "tag"
     ACTIONS = ("quick tag", "long tag", "feint")

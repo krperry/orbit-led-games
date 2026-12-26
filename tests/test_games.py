@@ -325,16 +325,20 @@ class PlayTest(unittest.TestCase):
                 player.press(UP)
                 self.assertNotIn(pygame.K_UP, player.app.held)
 
-    def test_a_guard_before_the_windup_does_not_stop_the_practice(self):
+    def test_a_guard_before_the_windup_is_early_and_no_error(self):
         for folder in ("led-boxing", "led-fencing", "led-karate"):
             with self.subTest(folder):
                 player = practise(folder, "Reading one windup")
-                player.app.game.fighters[0].risen = 0.4
-                player.host.said.clear()
-                player.app.on_judged("blocked", None)
-                player.wait(1)
-                self.assertIn("Blocked. You were 0.4 seconds early.",
-                              player.host.said)
+                player.press(SPACE)
+                me = player.app.game.fighters[0]
+                for _ in range(3000):        # up again whenever it can be
+                    if me.phase == "idle" and me.guard_wait <= 0 \
+                            and player.app.game.state == "live":
+                        player.run.handle((3006, 1, 0))
+                    player.wait(0.02)
+                said = " ".join(player.host.said)
+                self.assertRegex(said, "Blocked|Too early")
+                self.assertNotIn("You did not guard", said)
 
     def test_a_guard_that_ended_goes_up_with_one_press(self):
         for folder in ("led-boxing", "led-fencing", "led-karate"):
