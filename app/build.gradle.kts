@@ -22,8 +22,8 @@ android {
         applicationId = "com.orbit.ledgames"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
         ndk {
             // The Orbit Speak, and the emulator.
             abiFilters += listOf("arm64-v8a", "x86_64")

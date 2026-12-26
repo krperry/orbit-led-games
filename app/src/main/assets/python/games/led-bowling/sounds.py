@@ -116,6 +116,32 @@ def over() -> np.ndarray:
                 pulse(659, 0.6, 0.5, 0.3, 0.1))
 
 
+# ---- the original game ---------------------------------------------------
+def ball_at(x: int, row: int) -> np.ndarray:
+    """The ball rolls through a row. The middle has a bell in it."""
+    wave = mix(noise(0.05, 0.25, 0.005, 40 - 4 * row),
+               soft(note(x), 0.05, 0.6))
+    return mix(wave, bell(1760, 0.05, 0.6)) if x == 0 else wave
+
+
+# These sound like the handheld. The beep of the pins was measured.
+def rising_tone(seconds: float) -> np.ndarray:
+    return slide(500, 1500, max(0.1, seconds), 0.18, 0.02)
+
+
+def foul_tone() -> np.ndarray:
+    return slide(1400, 200, 0.6, 0.45, 0.02)
+
+
+def pin_beep() -> np.ndarray:
+    return pulse(3531, 0.09, 0.3, 0.5)
+
+
+def fanfare() -> np.ndarray:
+    return join(*(pulse(tone, 0.09, 0.4, 0.5)
+                  for tone in (784, 988, 1175, 1568, 1976, 2349)))
+
+
 # ---- the opening announcement --------------------------------------------
 def lane(beats: int = 12) -> np.ndarray:
     return join(throw(), *(roll(beat, 0.6) for beat in range(1, beats)))

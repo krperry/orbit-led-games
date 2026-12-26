@@ -83,11 +83,54 @@ GUARDS = {folder: pg.K_x for folder in (
     "led-boxing", "led-fencing", "led-karate", "led-street-fighting")}
 GUARD_TAP = 1.3
 
+# What is played: an extended game (or one with only one kind), an original,
+# or an original with two boxers at one keyboard. A menu is False.
+EXTENDED, ORIGINAL, TWO = "extended", "original", "two boxers"
+# In an original. Most need only arrows, Space and letters.
+IN_ORIGINAL = {
+    "led-bowling": {3003: (pg.K_a, 0), 3006: (pg.K_d, 0)},      # tilt
+    "led-boxing": {3006: (pg.K_x, 0)},
+    "led-codebreaker": {_CHORD + _dots("14"): (pg.K_DELETE, 0)},
+    # Shift with an arrow fires that way. See Runner.press.
+    "led-tank-battle": {
+        3001: (pg.K_UP, SHIFT), 3004: (pg.K_DOWN, SHIFT),
+        3003: (pg.K_LEFT, SHIFT), 3006: (pg.K_RIGHT, SHIFT)},
+    "led-word-arcade": IN_PLAY["led-word-arcade"]}
+# Player 1 has the arrows, Select and dot 8. Player 2 has the dots. The
+# letters ask, as in the game for one.
+TWO_BOXERS = {
+    3018: (pg.K_PERIOD, 0), 3008: (pg.K_COMMA, 0),
+    3001: (pg.K_w, 0), 3004: (pg.K_s, 0), 3003: (pg.K_a, 0),
+    3006: (pg.K_d, 0), 3002: (pg.K_f, 0), 3005: (pg.K_g, 0),
+    **{_CHORD + _dots(dots): (ord(digit), 0) for dots, digit in zip(
+        ("234", "123", "1234", "2345"), "1234")}}       # S, L, P and T
+HANDS = ({pg.K_UP, pg.K_DOWN, pg.K_LEFT, pg.K_RIGHT, pg.K_PERIOD,
+          pg.K_COMMA},
+         {pg.K_w, pg.K_s, pg.K_a, pg.K_d, pg.K_f, pg.K_g})
+HOLDS_IN_ORIGINAL = {"led-golf": (pg.K_SPACE,)}
 
-def translate(code: int, folder: str, playing: bool) -> tuple[int, int]:
+
+def key_map(folder: str, playing) -> dict:
+    """The keys that are special in what is played now."""
+    if playing == TWO:
+        return TWO_BOXERS
+    if playing == ORIGINAL:
+        return IN_ORIGINAL.get(folder, {})
+    return IN_PLAY.get(folder, {}) if playing else {}
+
+
+def guards(folder: str, playing, key: int) -> tuple:
+    """The guards that a press of this key ends."""
+    if playing == TWO:                   # not the other player's
+        return tuple(block for block, hand in zip(
+            (pg.K_COMMA, pg.K_g), HANDS) if key in hand)
+    return (GUARDS[folder],) if playing and folder in GUARDS else ()
+
+
+def translate(code: int, folder: str, playing) -> tuple[int, int]:
     """(the PC key, shift or control), or (0, 0) for a key without a use."""
-    if playing and code in IN_PLAY.get(folder, {}):
-        return IN_PLAY[folder][code]
+    if code in key_map(folder, playing):
+        return key_map(folder, playing)[code]
     if code in SPECIAL:
         return SPECIAL[code]
     if code in DOT:
@@ -116,7 +159,7 @@ class Presses:
         # Does the key that just went down start something that is held?
         self.holding = lambda: True
 
-    def event(self, code: int, action: int, playing: bool, mods: int = 0):
+    def event(self, code: int, action: int, playing, mods: int = 0):
         braille = code >= 3000
         key, own = (translate(code, self.folder, playing) if braille
                     else (KEYBOARD.get(code, 0), mods))
@@ -134,9 +177,9 @@ class Presses:
                 self.has_down.add(code)
             yield from self.tap(key, own, playing)
 
-    def tap(self, key: int, mods: int, playing: bool):
-        guard = GUARDS.get(self.folder) if playing else None
-        for old in [tap for tap in self.taps if tap[1] == guard]:
+    def tap(self, key: int, mods: int, playing):
+        ends = guards(self.folder, playing, key)
+        for old in [tap for tap in self.taps if tap[1] in ends]:
             self.taps.remove(old)
             yield old[1], old[2], False
         before, self.latched = self.latched, None
@@ -145,11 +188,11 @@ class Presses:
             if before[0] == key:
                 return
         yield key, mods, True
-        if playing and key in HOLDS.get(self.folder, ()) and self.holding():
+        holds = HOLDS_IN_ORIGINAL if playing == ORIGINAL else HOLDS
+        if playing and key in holds.get(self.folder, ()) and self.holding():
             self.latched = key, mods
         else:
-            self.taps.append([GUARD_TAP if key == guard else TAP, key,
-                              mods])
+            self.taps.append([GUARD_TAP if key in ends else TAP, key, mods])
 
     def update(self, seconds: float):
         for tap in list(self.taps):

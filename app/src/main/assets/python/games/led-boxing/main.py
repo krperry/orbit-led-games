@@ -1,9 +1,14 @@
 """LED Boxing, for blind and sighted players. Run: uv run main.py"""
 import pygame
 
+import handheld
 import shell
-from bout import AGAIN, Bout
+from bout import AGAIN, CAREER, TWO, Bout
 from game import COUNT, OUT, Game, Rules
+from gamemenu import (DRILLS, EXTENDED, HOW_EXTENDED, ORIGINAL,
+                      THE_ORIGINAL, choices)
+from original import (SPEED_OPTION, OriginalFirst, lessons, newer,
+                      or_original)
 from picture import Ring
 from shell import LEARN, ON_OFF, QUIZ
 
@@ -58,15 +63,30 @@ GUIDE = [
     "gives you more time.",
     "Getting up: practice the count, without a match.",
     "Sparring: a whole fight with an easy opponent and no clock.",
-    "The windups in practice are as fast as the Difficulty of the custom "
-    "match. Choose easy first.",
+    "The windups in practice are as fast as the Difficulty in Options. "
+    "Choose easy first.",
 ]
 
 
-class App(Bout):
-    NAME, VERSION = "LED Boxing", "1.0.0"
+class App(OriginalFirst, Bout):
+    NAME, VERSION = "LED Boxing", "1.2.0"
     GAME = Game
+    CHANNELS = {**Bout.CHANNELS, "yours": "Player volume",
+                "theirs": "Opponent volume"}
+    ALWAYS = (*Bout.ALWAYS, "yours", "theirs")   # what the original beeps
+    HANDHELD = handheld.Handheld
+    GAMES = {
+        ORIGINAL: (THE_ORIGINAL,),
+        EXTENDED: ("Fight the computer", "Easy match", "Challenging match",
+                   CAREER, TWO, "Custom match")}
+    GAME_OPTIONS = {
+        ORIGINAL: [*SPEED_OPTION, *handheld.OPTIONS],
+        EXTENDED: ["Difficulty", "Opponent", "Moves", "Rounds",
+                   "Seconds in a round", "Knockdowns", "Tied matches",
+                   DRILLS]}
     OPTIONS = {
+        **choices(GAMES), **SPEED_OPTION,
+        **handheld.OPTIONS,
         "Difficulty": (("easy", "standard", "challenging"), "easy"),
         "Opponent": (tuple(style.title for style in Game.STYLES),
                      Game.STYLES[0].title),
@@ -78,25 +98,25 @@ class App(Bout):
                          "one more touch"),
         **Bout.VOLUME_OPTIONS}
     PAGES = {
-        "Main menu": [*Bout.MODES, "Practice", "High scores", "Settings",
-                      "Help"],
-        "Custom match": ["Start the custom match", "Difficulty", "Opponent",
-                         "Moves", "Rounds", "Seconds in a round",
-                         "Knockdowns", "Tied matches"],
-        "Practice": ["Moving around", "Scoring", "Reading one windup",
-                     "Reading mixed windups", "Getting up", "Sparring",
-                     LEARN, QUIZ, "Practice guide"],
+        DRILLS: ["Moving around", "Scoring", "Reading one windup",
+                 "Reading mixed windups", "Getting up", "Sparring",
+                 "Practice guide"],
         "Settings": ["Pulse of the opponent"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [LEARN, QUIZ, "How to play", HOW_EXTENDED,
+                 "Full help page", "About"],
         "Game menu": ["Go on with the game", AGAIN, "Settings", "Help",
                       "Leave the game"]}
+    AGAIN = (AGAIN,)
     TEXTS = {
-        "How to play": HELP, "Practice guide": GUIDE,
-        "About": [f"{NAME}, version {VERSION}. A new arcade game in the "
-                  "style of old LED handhelds. It is not a copy of any of "
-                  "them, and is not connected with their makers. The source "
-                  "code is at github.com/krperry/led-boxing."]}
+        "How to play": handheld.HELP, HOW_EXTENDED: HELP,
+        "Practice guide": GUIDE,
+        "About": [f"{NAME}, version {VERSION}. It plays like Coleco's Head "
+                  "to Head Electronic Boxing of 1981, made again from its "
+                  "patent, its manual and videos, and has newer matches too. "
+                  "It is fan-made and is not connected with its makers. The "
+                  "source code is at github.com/krperry/led-boxing."]}
     RECORDS = {
+        **handheld.RECORDS,
         "career": "Most wins in a career: {}",
         "standard": "Best win against the computer: by {} points",
         "challenge": "Best win in a challenging match: by {} points"}
@@ -119,8 +139,11 @@ class App(Bout):
             extra=c["Tied matches"] == "one more touch",
             knockdowns=c["Knockdowns"] == "on")
 
-    def actions(self):
-        return {**super().actions(), "Getting up": lambda: self.start(
+    def try_newer(self):
+        Bout.try_out(self)
+
+    def newer_actions(self):
+        return {**Bout.actions(self), "Getting up": lambda: self.start(
             Rules(drill="count"), "Getting up. You will go down. Wait for a "
             "number with a bell, then press Space once. ")}
 
@@ -208,6 +231,15 @@ class App(Bout):
     def more_view(self):
         g = self.game
         return (g.count, g.down, g.bell > 0, *map(round, g.balance))
+
+
+# While the original is played, its Handheld does all of this instead.
+for name in ("game_key", "game_key_up", "let_go", "busy", "advance",
+             "show_events", "go_on_text", "score_line", "prompt",
+             "what_to_do", "board_view", "draw_board"):
+    setattr(App, name, or_original(getattr(App, name)))
+App.start = newer(App.start)
+App.learn_items = lessons(App.learn_items)
 
 
 if __name__ == "__main__":

@@ -137,6 +137,71 @@ def over() -> np.ndarray:
                 pulse(262, 0.5, 0.5, 0.3, 0.1))
 
 
+# ---- the original game ---------------------------------------------------
+THREE_LANES = (196, 330, 587)            # left, middle and right
+UP_THE_TRACK = -1                        # your notes go down with you
+
+
+def your_lane(number: int) -> np.ndarray:
+    return soft(THREE_LANES[number], 0.11, 0.6)
+
+
+def your_row(row: int) -> np.ndarray:
+    """How far you have come."""
+    way = UP_THE_TRACK * row
+    return soft(660 * 2 ** (way / 6), 0.05, 0.3)
+
+
+def comes(number: int, away: int, yours: bool) -> np.ndarray:
+    """Something comes toward you in this lane, this many rows ahead."""
+    note = THREE_LANES[number]
+    part = pulse(note, 0.055, 0.5, 0.3)
+    if yours:
+        part = mix(part, pulse(note / 2.02, 0.055, 0.5, 0.5),
+                   pulse(note * 1.06, 0.055, 0.4, 0.3))
+    return part * (1.0 - 0.12 * min(6, away))
+
+
+def watch_out() -> np.ndarray:
+    part = pulse(1400, 0.03, 0.6, 0.2)
+    return join(part, silence(0.025), part)
+
+
+def gear_step(gear: int) -> np.ndarray:
+    return join(noise(0.015, 0.5, 0.002, 4), soft(150 * gear, 0.07, 0.6))
+
+
+def no_way() -> np.ndarray:
+    return join(soft(75, 0.05, 0.8), silence(0.02), soft(75, 0.05, 0.8))
+
+
+def lap_done() -> np.ndarray:
+    return join(*(bell(tone, 0.08, 0.8) for tone in (784, 988, 1319)))
+
+
+# The rest sound like the handheld. RESEARCH.md says which were measured.
+def beep_once() -> np.ndarray:
+    return pulse(968, 0.18, 0.45, 0.5)
+
+
+def running(gear: int) -> np.ndarray:
+    """The shush of the skis. It repeats without a seam."""
+    count = int(RATE * 0.36 / gear ** 0.5)
+    swell = 0.35 + 0.65 * np.sin(np.pi * np.arange(count) / count) ** 2
+    return noise(count / RATE + 0.001, 0.22, 0.0, 3)[:count] * swell
+
+
+def victory_siren() -> np.ndarray:
+    """The runs are done in time: a warbling siren."""
+    up, down = slide(900, 1500, 0.11, 0.45), slide(1500, 900, 0.11, 0.45)
+    return join(*((up, down) * 6))
+
+
+def defeat() -> np.ndarray:
+    """A flat, steady horn."""
+    return pulse(180, 1.2, 0.45, 0.5)
+
+
 # ---- the opening announcement --------------------------------------------
 def rush(steps) -> np.ndarray:
     """Wind that changes its pitch, with soft joints."""

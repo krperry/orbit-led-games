@@ -69,6 +69,7 @@ DETAILS = {
                      "beeps": [((1, 2, 3),)]},
     "led-basketball": {
         "arc": [(range(1, s + 1), (s,)) for s in range(1, 13)],
+        "step": [(range(5),)], "dribble": [(range(5),)],
         "defender": [(range(5), range(-4, 5))], "loose": [(range(5),)],
         "meter": [(range(1, 11), YES_NO)], "points": [((1, 2, 3),)]},
     "led-bowling": {
@@ -110,7 +111,7 @@ DETAILS = {
     "led-space-defense": {
         "ping": [(("meteor", "drone", "pod"), range(5), YES_NO)],
         "stopped": [(("meteor", "drone"), range(5))],
-        "drifted": [(range(5), range(5))], "combo": [(range(1, 8),)]},
+        "beam": [(range(5),)], "drifted": [(range(5), range(5))], "combo": [(range(1, 8),)]},
     "led-street-fighting": {
         "step": [(range(5), YES_NO)], "bump": [(BUMPS,)], "ahead": [(BUMPS,)],
         "my_windup": [(("tag", "pulse"),)], "token_here": [(range(-4, 5),)],
@@ -142,6 +143,43 @@ DETAILS = {
         "shift": [(WHO,)], "hold": [(WHO, range(1, 5))],
         "grip": [(WHO, range(4))], "escape": [(WHO,)],
         "points": [(WHO, range(1, 5))]}}
+LANES = {
+    "your_lane": [(range(3),)], "your_row": [(range(7),)],
+    "comes": [(range(3), range(7), YES_NO)], "gear_step": [(range(1, 5),)],
+    "running": [(range(1, 5),)]}
+PLACES = ("tee", "fairway", "out of bounds", "water", "sand", "green", "cup")
+CHANCE = ("", "lane", "guard", "open")
+# The same for the originals.
+ORIGINALS = {
+    "led-auto-race": LANES, "led-ski-slalom": LANES,
+    "led-basketball": {"spot_step": [(range(5),)], "buzzer": [(), ((3,),)]},
+    "led-bowling": {"ball_at": [(range(-3, 4), range(9))]},
+    "led-boxing": {
+        "my_place": [(range(9),)], "his_feet": [(CHANCE, CHANCE, YES_NO)],
+        "falls": [(WHO,)], "referee_counts": [(range(1, 11),)],
+        "his_punch": [((0.28, 0.14, 0.093, 0.07),)]},
+    "led-golf": {
+        "power_tick": [(PLACES, YES_NO, YES_NO)], "over_ground": [(PLACES,)],
+        "in_trouble": [(("water", "sand", "out of bounds"),)]},
+    "led-gravity": {
+        **{name: [(range(3), YES_NO)] for name in ("ball_note", "ball_row")},
+        **{name: [(range(3),)] for name in (
+            "useless", "bounce", "lies", "coin_waits", "coin_falls")},
+        "more_columns": [((2, 3),)], "fewer_columns": [((1, 2),)],
+        "target_row": [(range(9),)], "craft_row": [(range(9),)],
+        "craft_speed": [(range(9),)]},
+    "led-hockey": {
+        "spot_step": [(range(7),)],
+        "sirens": [((2, 4, 7),)]},
+    "led-soccer": {"spot_step": [(range(7),)], "referee": [((1, 2, 3),)]},
+    "led-space-defense": {
+        "guidance": [(range(3),)], "attacker": [(range(3), range(7), YES_NO)],
+        "flies_by": [(range(3),)]},
+    "led-sub-chase": {"ship_step": [(range(3),)],
+                      "torpedo_runs": [(range(3), YES_NO)]},
+    "led-tank-battle": {name: [(range(4),)] for name in (
+        "tank_step", "enemy_tank", "back_home")},
+    "led-word-arcade": {"item": [("1234",)]}}
 # Sounds with so many details that only the ones above are made.
 ONLY_LISTED = {("led-golf", name) for name in ("aim", "cup", "ground", "fly",
                                                "roll")} | {
@@ -209,9 +247,16 @@ def wanted(folder: str) -> dict:
     runner.collecting = True
     for seed in range(4):
         player = play.Player(folder, bool(seed % 2), seed)
-        player.wander(900)
+        games = getattr(player.app, "GAMES", {"": ()})
+        for kind in games:
+            if kind:
+                player.app.leave_game() if player.app.game else None
+                player.pick(kind=kind)
+            player.wander(900 // len(games) + 200)
         waves = sys.modules["waves"]
-        for page in ("Learn the sounds",):       # each sound of the list
+        for kind in games:                       # each sound of the list
+            if kind:
+                player.pick(kind=kind)
             for item in player.app.learn_items():
                 if folder != "led-football":
                     player.app.play_item(item)
@@ -239,6 +284,14 @@ def wanted(folder: str) -> dict:
                   for details in itertools.product(*group)}
         found[name] = listed if (folder, name) in ONLY_LISTED else (
             found.get(name, set()) | listed)
+    for name, groups in ORIGINALS.get(folder, {}).items():
+        found.setdefault(name, set()).update(
+            freeze(details) for group in groups
+            for details in itertools.product(*group))
+    if folder == "led-bowling":
+        import classic
+        found["rising_tone"] = {freeze((round(classic.LAST * seconds, 2),))
+                                for seconds in classic.SPEEDS}
     for name in ("move", "choose", "not_now", "count_in"):
         found.setdefault(name, set())
     found["count_in"] |= {(0.0,), (1.0,)}

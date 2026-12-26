@@ -4,6 +4,7 @@ import pygame
 import shell
 from bout import AGAIN, Bout
 from game import Game, Rules
+from gamemenu import DRILLS, EXTENDED, choices
 from picture import Piste
 from shell import LEARN, QUIZ
 
@@ -61,19 +62,23 @@ GUIDE = [
     "moves they are in three zones too. Choose the zone with Q and W first, "
     "and then press X.",
     "Sparring: a whole bout with an easy opponent and no clock.",
-    "Practice uses the Difficulty and the Moves of the custom match. Choose "
-    "easy and simple first.",
+    "Practice uses the Difficulty and the Moves in Options. Choose easy "
+    "and simple first.",
 ]
 
 
 class App(Bout):
-    NAME, VERSION = "LED Fencing", "1.0.0"
+    NAME, VERSION = "LED Fencing", "1.1.0"
     GAME = Game
     FIELD, TOUCH = "piste", "touch"
     ACTIONS = ("fast touch", "long touch")
     LOWER, HIGHER = pygame.K_q, pygame.K_w
     ROUND = "Period"
+    GAMES = {EXTENDED: Bout.MODES}
+    GAME_OPTIONS = {EXTENDED: ["Difficulty", "Opponent", "Moves", "Length",
+                               "Seconds in a period", DRILLS]}
     OPTIONS = {
+        **choices(GAMES),
         "Difficulty": (("easy", "standard", "challenging"), "easy"),
         "Opponent": (tuple(style.title for style in Game.STYLES),
                      Game.STYLES[0].title),
@@ -82,15 +87,10 @@ class App(Bout):
         "Seconds in a period": (("60", "90", "120"), "90"),
         **Bout.VOLUME_OPTIONS}
     PAGES = {
-        "Main menu": [*Bout.MODES, "Practice", "High scores", "Settings",
-                      "Help"],
-        "Custom match": ["Start the custom match", "Difficulty", "Opponent",
-                         "Moves", "Length", "Seconds in a period"],
-        "Practice": ["Moving around", "Scoring", "Reading one windup",
-                     "Reading mixed windups", "Sparring", LEARN, QUIZ,
-                     "Practice guide"],
+        DRILLS: ["Moving around", "Scoring", "Reading one windup",
+                 "Reading mixed windups", "Sparring", "Practice guide"],
         "Settings": ["Pulse of the opponent"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [LEARN, QUIZ, "How to play", "Full help page", "About"],
         "Game menu": ["Go on with the game", AGAIN, "Settings", "Help",
                       "Leave the game"]}
     TEXTS = {

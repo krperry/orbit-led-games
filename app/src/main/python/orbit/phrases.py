@@ -11,7 +11,21 @@ def dots(**keys) -> list:
 
 # For one game only. These come first.
 OWN = {
-    "led-boxing": dots(z=3, x=6, c=4, v=1),
+    "led-boxing": [
+        (r"the arrows, Period to punch and Comma to block\. Player 2 uses W, "
+         r"A, S and D, F to punch and G to block,",
+         "the arrows, Select to punch and dot 8 to block. Player 2 uses dots "
+         "1, 4, 3 and 6 for forward, back, left and right, dot 2 to punch "
+         "and dot 5 to block,"),
+        (r"The keys 1 to 4 tell the score, the places, what both are doing, "
+         r"and the time\.",
+         "S, L, P and T tell the score, the places, what both are doing, and "
+         "the time."),
+        (r"Player 1: arrows, Period to punch, Comma to block\. Player 2: W, "
+         r"A, S and D, F to punch, G to block\.",
+         "Player 1: arrows, Select to punch, dot 8 to block. Player 2: dots "
+         "1, 4, 3 and 6 to move, dot 2 to punch, dot 5 to block."),
+        *dots(z=3, x=6, c=4, v=1)],
     "led-fencing": dots(z=3, x=6, c=4, q=2, w=5),
     "led-hockey": dots(x=3, p=6, q=1),
     "led-karate": dots(z=3, x=6, c=4, v=1, q=2, e=5),
@@ -45,8 +59,15 @@ OWN = {
         (r"In mono, count the ticks\.", "Without headphones, count the "
          "ticks: low ones before it mean left, and high ones after it mean "
          "right.")],
-    "led-bowling": [(r"([Pp])ress A or D\b", r"\1ress Left or Right Arrow")],
+    "led-bowling": [
+        (r"Hold A to tilt the game to the left, or D to the right",
+         "Hold dot 3 to tilt the game to the left, or dot 6 to the right"),
+        (r"([Pp])ress A or D to curve", r"\1ress dot 3 or dot 6 to curve"),
+        (r"\b(press|then) A once", r"\1 dot 3 once"),
+        (r"([Pp])ress A or D\b", r"\1ress Left or Right Arrow")],
     "led-codebreaker": [
+        (r"press Enter or the equals key", "press Enter"),
+        (r"\bDelete (takes|to)\b", r"C \1"),
         (r"Home and End go to the first and the last\.",
          "Space with dots 1 3 goes to the first, and Space with dots 4 6 to "
          "the last."),
@@ -78,6 +99,11 @@ OWN = {
     "led-sub-chase": [
         (r"you can hear and see the target", "you can hear the target")],
     "led-tank-battle": [
+        (r"hold Space and press the arrow toward the enemy\.",
+         "press dot 1, 4, 3 or 6 to fire up, down, left or right."),
+        (r"Hold Space and press the arrow toward it to fire\.",
+         "To fire, press dot 1 for up, dot 4 for down, dot 3 for left or dot "
+         "6 for right."),
         (r"Z and X turn you on the spot: Z to the left and X to the right\.",
          "Dots 3 and 6 turn you on the spot: dot 3 to the left and dot 6 to "
          "the right."),
@@ -95,10 +121,15 @@ OWN = {
          "Bravo, Charlie. Space with G gives up a puzzle and tells the "
          "answer."),
         (r"Without F keys, hold Control.*", ""),
+        (r"\bsee or hear\b", "hear"),
+        (r"\bF5\b", "Space with S"), (r"\bF7\b", "Space with N"),
         (r"\bF2\b", "Space with R"), (r"\bF3\b", "Space with F"),
         (r"\bF6\b", "Space with P"), (r"\bF8\b", "Space with G")]}
 # For every game.
 ALL = [
+    # The setting is not in the menu here.
+    (r"\s*(The handheld made no sounds, so )?Sounds for blind players, in "
+     r"Settings, turns .*? off\.( Then only .*? left\.)?", ""),
     (r"\b(goes up|higher up) in the picture\b", r"\1"),
     (r" Or click with the mouse\.", ""),
     (r" Press (it|F1) again for the full help( in your web browser)?\.",

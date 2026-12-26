@@ -7,6 +7,7 @@ import pygame
 
 from duel import (DOWN, FULL, GUARD, IDLE, LEFT, LIVE, LOW, OVER, READY,
                   RECOVERY, RIGHT, SET, SHOW, STRIKE, UP, WINDUP)
+from gamemenu import GameMenu
 from shell import ON_OFF, VOLUMES, Shell, plural
 
 ARROWS = {pygame.K_UP: UP, pygame.K_DOWN: DOWN,
@@ -16,7 +17,7 @@ CAREER_LEVELS = ("easy", "standard", "standard", "challenging")
 CAREER, TWO = "Career", "Two players, one after the other"
 
 
-class Bout(Shell):
+class Bout(GameMenu, Shell):
     # ---- what each game fills in -----------------------------------------
     GAME: type                           # the class with the rules
     FIELD = "ring"                       # what the field is called
@@ -43,8 +44,8 @@ class Bout(Shell):
         "Bell volume": (VOLUMES, "80"),
         "Pulse of the opponent": (ON_OFF, "on")}
     ALWAYS = ("arcade", "result")
-    MODES = ["Fight the computer", "Easy match", "Challenging match", CAREER,
-             TWO, "Custom match"]
+    MODES = ("Fight the computer", "Easy match", "Challenging match", CAREER,
+             TWO, "Custom match")
 
     def __init__(self, **more):
         self.held: list[int] = []        # arrow keys that are down
@@ -106,6 +107,7 @@ class Bout(Shell):
                 level=c["Difficulty"], drill=name,
                 advanced=c["Moves"] == "advanced"), words)
         return {
+            "Play": self.play_chosen,
             "Fight the computer": lambda: self.start(
                 self.make_rules(style=0), "", "standard"),
             "Easy match": lambda: self.start(
@@ -118,7 +120,7 @@ class Bout(Shell):
                 self.custom_rules(), "Two players. Both fight the same "
                 "opponent, one after the other. Player 1 begins. ",
                 turns=[]),
-            "Start the custom match": lambda: self.start(
+            "Custom match": lambda: self.start(
                 self.custom_rules(), "Custom match. "),
             "Moving around": drill("move", "Moving around. "),
             "Scoring": drill("attack", "Scoring. "),

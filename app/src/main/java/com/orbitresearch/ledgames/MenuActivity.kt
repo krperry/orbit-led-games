@@ -18,6 +18,7 @@ val GAMES = listOf(
     "Basketball" to "led-basketball",
     "Bowling" to "led-bowling",
     "Boxing" to "led-boxing",
+    "Brain Baffler" to "led-word-arcade",
     "Codebreaker" to "led-codebreaker",
     "Fencing" to "led-fencing",
     "Football" to "led-football",
@@ -31,7 +32,6 @@ val GAMES = listOf(
     "Street Fighting" to "led-street-fighting",
     "Sub Chase" to "led-sub-chase",
     "Tank Battle" to "led-tank-battle",
-    "Word Arcade" to "led-word-arcade",
     "Wrestling" to "led-wrestling",
 )
 

@@ -20,6 +20,25 @@ def start(folder, *lines, **more):
     return player
 
 
+def play(folder, name="", kind="extended", **more):
+    player = Player(folder, **more)
+    player.start(name, kind)
+    return player
+
+
+def practise(folder, line):
+    player = Player(folder)
+    player.pick()
+    player.choose("Options", "Practice", line)
+    return player
+
+
+def kinds(folder):
+    """The types of game that it has."""
+    return tuple(getattr(sys.modules["main"].App, "GAMES", ("",))
+                 if Player(folder) else ())
+
+
 class EveryGameTest(unittest.TestCase):
     def test_the_menu_has_every_game(self):
         menu = (ROOT / "app/src/main/java/com/orbitresearch/ledgames"
@@ -32,6 +51,9 @@ class EveryGameTest(unittest.TestCase):
             for seed in range(10, 14):
                 with self.subTest(folder, seed=seed):
                     player = Player(folder, bool(seed % 2), seed)
+                    if hasattr(player.app, "GAMES"):
+                        player.pick(kind=list(player.app.GAMES)[
+                            seed // 2 % len(player.app.GAMES)])
                     waves = sys.modules["waves"]
                     guessed, nearest = set(), waves.nearest
 
@@ -47,18 +69,21 @@ class EveryGameTest(unittest.TestCase):
                     self.assertGreater(len(player.host.played), 30)
 
     def test_every_sound_in_the_list_is_made(self):
-        for folder in GAMES:
-            for stereo in (False, True):
-                with self.subTest(folder, stereo=stereo):
-                    player = Player(folder, stereo)
-                    for item in player.app.learn_items():
-                        if folder == "led-football":
-                            self.assertTrue(item[1].pieces)
-                            continue
-                        before = len(player.host.played)
-                        player.app.play_item(item)
-                        player.wait(0.01)
-                        self.assertGreater(len(player.host.played), before)
+        for folder, stereo, kind in [
+                (folder, stereo, kind) for folder in GAMES
+                for stereo in (False, True) for kind in kinds(folder)]:
+            with self.subTest(folder, stereo=stereo, kind=kind):
+                player = Player(folder, stereo)
+                if kind:
+                    player.pick(kind=kind)
+                for item in player.app.learn_items():
+                    if folder == "led-football":
+                        self.assertTrue(item[1].pieces)
+                        continue
+                    before = len(player.host.played)
+                    player.app.play_item(item)
+                    player.wait(0.01)
+                    self.assertGreater(len(player.host.played), before)
 
     def test_sound_places_are_inside_the_samples(self):
         for folder in GAMES:
@@ -91,12 +116,18 @@ class EveryGameTest(unittest.TestCase):
 
     def test_second_help_opens_how_to_play(self):
         for folder in GAMES:
-            with self.subTest(folder):
-                player = Player(folder)
-                player.press(3010)
-                player.wait(0.5)
-                player.press(3010)
-                self.assertIn("How to play", player.host.said[-1])
+            for kind in kinds(folder):
+                with self.subTest(folder, kind=kind):
+                    player = Player(folder)
+                    if kind:
+                        player.pick(kind=kind)
+                    player.press(3010)
+                    player.wait(0.5)
+                    player.press(3010)
+                    self.assertIn("How to play", player.host.said[-1])
+                    if len(kinds(folder)) > 1:
+                        self.assertEqual(kind == "extended",
+                                         "extended" in player.app.page)
 
     def test_announcement_is_played_only_when_wanted(self):
         from orbit import runner
@@ -216,12 +247,12 @@ class KeyTest(unittest.TestCase):
     def test_braille_letters_are_letters_in_a_menu(self):
         player = Player("led-golf")
         player.press(cell("p"))
-        self.assertEqual("Practice", player.host.said[-1])
+        self.assertIn("Play", player.host.said[-1])
 
 
 class PlayTest(unittest.TestCase):
     def test_holding_makes_a_golf_swing(self):
-        player = start("led-golf", "Nine holes")
+        player = play("led-golf", "Nine holes")
         player.wait(2)
         player.press(SPACE, hold=1.5)
         player.wait(0.2)
@@ -229,7 +260,7 @@ class PlayTest(unittest.TestCase):
                         or player.app.game.state in ("flight", "roll"))
 
     def test_dot_6_guards_in_boxing(self):
-        player = start("led-boxing", "Practice", "Reading one windup")
+        player = practise("led-boxing", "Reading one windup")
         player.press(SPACE)
         player.wait(1.2)
         player.run.handle((3006, 0, 0))
@@ -237,7 +268,7 @@ class PlayTest(unittest.TestCase):
         self.assertIn("dot 6", " ".join(player.host.said))
 
     def test_a_face_off_works_without_releases(self):
-        player = start("led-hockey", "Practice", "Face-offs")
+        player = practise("led-hockey", "Face-offs")
         player.run.handle((SPACE, 3, 0))
         player.wait(0.2)
         self.assertEqual("face", player.app.game.state)
@@ -250,7 +281,7 @@ class PlayTest(unittest.TestCase):
             tally.draws for tally in player.app.game.tally])
 
     def test_a_word_can_be_typed(self):
-        player = start("led-word-arcade", "Letter ladder")
+        player = play("led-word-arcade", "Letter ladder")
         player.wait(1)
         player.press(SELECT)
         player.wait(1)
@@ -260,7 +291,7 @@ class PlayTest(unittest.TestCase):
         self.assertEqual("ca", player.app.game.typed)
 
     def test_numbers_can_be_typed(self):
-        player = start("led-codebreaker", "Beginner code")
+        player = play("led-codebreaker", "Beginner code")
         player.wait(1)
         player.press(SELECT)
         player.wait(1)
@@ -293,7 +324,7 @@ class PlayTest(unittest.TestCase):
         self.assertNotEqual("full", chosen)
 
     def test_cut_off_words_are_said_again(self):
-        player = start("led-golf", "Nine holes")
+        player = play("led-golf", "Nine holes")
         player.wait(2)
         result = "A long result that a key cuts off in the middle."
         player.app.say(result)
@@ -301,6 +332,118 @@ class PlayTest(unittest.TestCase):
         player.run.again = 1e-9              # the wait is over
         player.wait(0.02)
         self.assertEqual([result, result], player.host.said[-2:])
+
+
+class OriginalTest(unittest.TestCase):
+    """The handhelds of the past, with the Speak's keys."""
+
+    def test_each_original_starts_with_play(self):
+        for folder in GAMES:
+            if "original" not in kinds(folder):
+                continue
+            for name in sys.modules["main"].App.GAMES["original"]:
+                with self.subTest(folder, name=name):
+                    player = play(folder, name, "original")
+                    self.assertEqual("game", player.app.page)
+                    self.assertTrue(player.app.original)
+
+    def test_a_gear_is_not_a_held_key(self):
+        """Without releases, each press must still count."""
+        player = play("led-auto-race", kind="original")
+        player.run.handle((SPACE, 3, 0))
+        for _ in range(2):
+            player.run.handle((UP, 3, 0))
+        self.assertEqual(3, player.app.game.gear)
+
+    def test_golf_without_releases(self):
+        player = play("led-golf", kind="original")
+        player.run.handle((SPACE, 3, 0))
+        player.wait(0.9)
+        self.assertEqual("power", player.app.game.state)
+        player.run.handle((SPACE, 3, 0))
+        self.assertEqual("moves", player.app.game.state)
+        self.assertIsNone(player.run.presses.latched)
+
+    def test_dots_3_and_6_tilt_in_bowling(self):
+        for code, way in ((3003, -1), (3006, 1)):
+            player = play("led-bowling", kind="original")
+            player.press(SPACE)
+            player.run.handle((code, 0, 0))
+            self.assertEqual(way, player.app.game.tilt)
+            player.run.handle((code, 1, 0))
+            self.assertEqual(0, player.app.game.tilt)
+
+    def test_dot_6_blocks_in_boxing(self):
+        player = play("led-boxing", kind="original")
+        player.press(SPACE)
+        while player.app.game.state != "live":
+            player.wait(0.05)
+        player.run.handle((3006, 0, 0))
+        self.assertTrue(player.app.game.boxers[0].wants_block)
+
+    def test_two_boxers_have_their_own_keys(self):
+        player = Player("led-boxing")
+        player.pick(kind="original")
+        player.app.set_option("Boxers", "2")
+        player.choose("Play")
+        player.press(SELECT)
+        while player.app.game.state != "live":
+            player.wait(0.05)
+        one, two = player.app.game.boxers
+        rows = one.row, two.row
+        player.run.handle((UP, 3, 0))
+        player.run.handle((3001, 3, 0))
+        self.assertNotEqual(rows[0], one.row)
+        self.assertNotEqual(rows[1], two.row)
+        player.run.handle((3005, 3, 0))      # the guard of player 2 ...
+        self.assertTrue(two.wants_block)
+        player.run.handle((DOWN, 3, 0))      # ... is not ended by player 1
+        self.assertTrue(two.wants_block)
+        said = len(player.host.said)
+        player.press(cell("s"))
+        self.assertGreater(len(player.host.said), said)
+
+    def test_one_dot_fires_the_original_tank(self):
+        for code, way in ((3001, "UP"), (3004, "DOWN"), (3003, "LEFT"),
+                          (3006, "RIGHT")):
+            player = play("led-tank-battle", kind="original")
+            fired = []
+            player.app.game.fire = fired.append
+            player.press(code)               # the clock has not started
+            self.assertEqual([], fired)
+            player.press(SPACE)
+            player.press(code)
+            self.assertEqual(
+                [getattr(sys.modules["handheld"], way)], fired)
+            self.assertFalse(player.app.original.trigger)
+
+    def test_c_clears_a_code(self):
+        player = play("led-codebreaker", kind="original")
+        player.press(cell("1"))
+        self.assertEqual("1", player.app.game.typed)
+        player.press(cell("c"))
+        self.assertEqual("", player.app.game.typed)
+
+    def test_words_of_the_original(self):
+        said = {}
+        for folder in ("led-boxing", "led-bowling", "led-codebreaker",
+                       "led-tank-battle", "led-word-arcade"):
+            player = Player(folder)
+            said[folder] = " ".join(player.app.TEXTS[
+                player.run.manual_page()])
+            self.assertNotIn("Sounds for blind", said[folder])
+        for folder, words in (
+                ("led-boxing", "hold dot 6 before"),
+                ("led-boxing", "Select to punch and dot 8 to block"),
+                ("led-bowling", "Hold dot 3 to tilt"),
+                ("led-codebreaker", "C takes back all"),
+                ("led-tank-battle", "press dot 1 for up"),
+                ("led-word-arcade", "Space with N is a new scramble")):
+            self.assertIn(words, said[folder])
+        player = play("led-tank-battle", kind="original")
+        player.press(SPACE)
+        player.press(3010)
+        self.assertIn("press dot 1, 4, 3 or 6 to fire", player.host.said[-1])
 
 
 if __name__ == "__main__":

@@ -3,7 +3,8 @@
 Twenty handheld-style LED games for the Orbit Speak, played entirely by ear.
 There is no picture. They are the same games as in
 [LED Games for Windows](https://github.com/krperry/led-games), with the same
-rules, practice modes, high scores and sounds.
+rules, practice modes, high scores and sounds. Thirteen of them play like a
+handheld of the 1970s or 1980s, and also have newer games.
 
 | Game | What you do |
 |---|---|
@@ -12,6 +13,7 @@ rules, practice modes, high scores and sounds.
 | Basketball | Get past the defenders and shoot on the bell |
 | Bowling | Aim by ear, and let go at the right power |
 | Boxing | Step in, score, and guard in a ring |
+| Brain Baffler | Eight word and memory games from 1979, and new puzzles |
 | Codebreaker | Find the hidden digits from the clues |
 | Fencing | Judge the distance and touch first |
 | Football | Run past the tacklers |
@@ -25,7 +27,6 @@ rules, practice modes, high scores and sounds.
 | Street Fighting | Cross five sectors and tag the challengers |
 | Sub Chase | Find a target with sonar |
 | Tank Battle | Tag your rivals on a field with walls |
-| Word Arcade | Ladders, scrambled words, and memory |
 | Wrestling | Control, resist or release on a mat |
 
 ## The menu
@@ -33,9 +34,22 @@ rules, practice modes, high scores and sounds.
 The first menu lists the games and then **Settings**, which turns the opening
 announcements on or off. Any key skips an announcement.
 
-Each game has its own menu after that. Every one has Help, with **Learn the
-sounds** and **How to play**. In a game's menu, a letter goes to the next line
-that starts with it.
+Each game has its own menu after that. All but Baseball and Football have the
+same one:
+
+1. **Play** starts the chosen game.
+2. **Game type** is original or extended. Original plays like the handheld of
+   the past, and extended has the newer games. Fencing, Karate, Street
+   Fighting and Wrestling have only newer games, so they do not have this
+   line.
+3. **Original game**, **Extended game** or **Game** chooses one of that type,
+   if there is more than one.
+4. **Options** has the options of that type. Practice is there too, for the
+   newer games.
+5. **High scores**, **Settings** and **Help**.
+
+Every game has Help, with **Learn the sounds** and how to play. In a game's
+menu, a letter goes to the next line that starts with it.
 
 ## Keys in every game
 
@@ -50,11 +64,24 @@ that starts with it.
 | Space with Z | Stop the game, or go back |
 
 How to play, in each game, tells its other keys. Letters are typed in
-uncontracted braille. These are different from the Windows games:
+uncontracted braille.
+
+In the originals these are different from the Windows games:
+
+| Original | Keys |
+|---|---|
+| Bowling | Dots 3 and 6 tilt the game to the left and right |
+| Boxing | Dot 6 blocks. With two boxers, player 1 has the arrows, Select to punch and dot 8 to block. Player 2 has dots 1, 4, 3 and 6 to move, dot 2 to punch and dot 5 to block |
+| Brain Baffler | As in its extended games; Space with N is a new scramble |
+| Codebreaker | C takes back all the digits |
+| Tank Battle | Dots 1, 4, 3 and 6 fire up, down, left and right |
+
+In Baseball, Football and the extended games these are different:
 
 | Game | Keys |
 |---|---|
 | Boxing | Dot 3 is a power touch, dot 6 guards, dot 4 steps away, and dot 1 is a feint |
+| Brain Baffler | Space with R repeats the puzzle, F gives a hint, S is the score, P spells, and G gives up |
 | Fencing | Dot 3 is a long touch, dot 6 defends, dot 4 steps back, and dots 2 and 5 go a zone down or up |
 | Football | Dots 1, 4, 3 and 6 listen up, down, left and right; Select is status and next play; B is the rows beside you |
 | Golf | Dots 3 and 6 aim in small steps; T is the score card |
@@ -65,7 +92,6 @@ uncontracted braille. These are different from the Windows games:
 | Street Fighting | Dot 3 is a pulse, dot 6 guards, and dot 4 steps away |
 | Tank Battle | Dots 3 and 6 turn on the spot |
 | Codebreaker | Numbers are computer braille, low in the cell |
-| Word Arcade | Space with R repeats the puzzle, F gives a hint, S is the score, P spells, and G gives up |
 | Wrestling | Dot 6 resists, dot 4 releases, and dot 3 is strong control |
 
 Some games ask you to hold a key and let go. If the device does not report
@@ -141,7 +167,7 @@ This needs numpy and ffmpeg. Leave out the last part to do all the games.
 
 ## License
 
-MIT. See `LICENSE`. It does not cover the Olympus SDK. Word Arcade's word list
-is ENABLE, which is in the public domain.
+MIT. See `LICENSE`. It does not cover the Olympus SDK. The word list
+of Brain Baffler is ENABLE, which is in the public domain.
 
 These are fan-made games, and are not connected with Mattel or Orbit Research.

@@ -212,6 +212,46 @@ def full_time() -> np.ndarray:
                 whistle(0.8))
 
 
+# ---- the original game ---------------------------------------------------
+def spot_step(row: int) -> np.ndarray:
+    """A step to a place where a kick can go in."""
+    return mix(step(row), join(silence(0.03), soft(1760, 0.06, 0.4)))
+
+
+def open_way() -> np.ndarray:
+    """Nobody is between you and the goal. Kick!"""
+    return join(bell(1568, 0.05, 0.8), bell(2093, 0.09, 0.8))
+
+
+def wide() -> np.ndarray:
+    return slide(900, 500, 0.16, 0.45, 0.02)
+
+
+# The rest are the sounds of 1978. Their notes were measured in a video.
+def referee(count: int) -> np.ndarray:
+    """One whistle: the ball is lost. Two: the half. Three: the game."""
+    seconds = 0.85 if count == 1 else 0.6
+    turn = [pulse(note, 0.012, 0.35, 0.5) for note in (2993, 4005)]
+    blow = join(*(turn * round(seconds / 0.024)))
+    return join(*([blow, silence(0.12)] * count))
+
+
+def victory() -> np.ndarray:
+    """A goal: two notes in quick turns."""
+    turn = [pulse(note, 0.085, 0.4, 0.5) for note in (2648, 1990)]
+    return join(*(turn * 10))
+
+
+def short_beep() -> np.ndarray:
+    """A blocker stops the ball."""
+    return pulse(2842, 0.1, 0.45, 0.5)
+
+
+def clock_tick() -> np.ndarray:
+    """The pace of the defense."""
+    return pulse(2700, 0.006, 0.3, 0.5)
+
+
 # ---- the opening announcement --------------------------------------------
 def intro_start() -> np.ndarray:
     """A crowd, the whistle, and a run up the pitch."""

@@ -15,6 +15,7 @@ PC = re.compile(
 # Never spoken here: the help page always opens, and lines on a PC's window.
 NOT_SPOKEN = re.compile(
     r"^NVDA library$|^Could not open the web|\S   \S|a click, then a low|"
+    r"a click, and a low beat|A click tells|"
     r"^Full screen$")
 
 
@@ -25,7 +26,8 @@ class WordTest(unittest.TestCase):
         from orbit.phrases import Phrases
         for folder, (_, files) in GAMES.items():
             say, bad = Phrases(folder), []
-            for file in ("main.py", "shell.py", "bout.py"):
+            for file in ("main.py", "shell.py", "bout.py", "handheld.py",
+                         "gamemenu.py", "original.py"):
                 if file not in files and file != "main.py":
                     continue
                 tree = ast.parse((PYTHON / "games" / folder / file)

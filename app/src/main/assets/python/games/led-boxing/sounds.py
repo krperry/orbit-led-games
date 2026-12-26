@@ -73,6 +73,104 @@ def up() -> np.ndarray:
     return join(slide(200, 500, 0.18, 0.6), bell(784, 0.2, 0.7))
 
 
+# ---- the original of 1981 ------------------------------------------------
+def my_step() -> np.ndarray:
+    """Your step, as on the original."""
+    return pulse(605, 0.022, 0.6, 0.5)
+
+
+def his_step() -> np.ndarray:
+    return pulse(468, 0.022, 0.6, 0.5)
+
+
+def body_hit() -> np.ndarray:
+    """A punch lands, as on the original."""
+    return pulse(384, 0.04, 0.8, 0.5)
+
+
+def glove_hit() -> np.ndarray:
+    """A punch lands on a block, or on another punch."""
+    return pulse(1041, 0.03, 0.7, 0.5)
+
+
+def round_starts() -> np.ndarray:
+    return join(soft(363, 0.3, 0.6), soft(608, 0.35, 0.6))
+
+
+def one_bell() -> np.ndarray:
+    return ring_bell(1)
+
+
+def round_ends() -> np.ndarray:
+    """A quick trill, as on the original."""
+    return join(*[pulse(note, 0.035, 0.6, 0.5) for note in (454, 608)] * 5,
+                ring_bell(2))
+
+
+def referee_counts(number: int) -> np.ndarray:
+    return join(pulse(484, 0.04, 0.8, 0.5),
+                soft(300 + 30 * number, 0.09, 0.6))
+
+
+def falls(who: int) -> np.ndarray:
+    return down(who)
+
+
+def champion() -> np.ndarray:
+    """A short fanfare of our own."""
+    notes = ((523, 0.12), (523, 0.12), (698, 0.24), (587, 0.12), (698, 0.12),
+             (880, 0.5))
+    return join(*(pulse(note, length, 0.5, 0.5) for note, length in notes))
+
+
+def my_place(row: int) -> np.ndarray:
+    """How far you are from your corner: higher is farther."""
+    return soft(262 * 2 ** (row / 6), 0.07, 0.4)
+
+
+def his_feet(mine: str, theirs: str, staggers: bool) -> np.ndarray:
+    """Two shoes, and then what a punch could do. High bells: yours can land.
+    One bell: wrong lane. A knock on wood: a block is in the way. Lower bells
+    are for player 2."""
+    shoes = mix(fall_off(noise(0.035, 0.45, 0.003, 9)),
+                soft(330, 0.035, 0.6))
+    if staggers:
+        shoes = join(*[pulse(note, 0.018, 0.5, 0.3)
+                       for note in (880, 660)] * 3)
+    parts = [shoes]
+    for what, high, wood in ((mine, 1568, 620), (theirs, 523, 260)):
+        if what == "open":
+            parts += [bell(high, 0.045, 0.85)] * 2
+        elif what == "lane":
+            parts.append(bell(high / 2, 0.08, 0.85))
+        elif what == "guard":
+            parts.append(pulse(wood, 0.03, 0.6, 0.15))
+    return join(*parts)
+
+
+def his_punch(seconds: float) -> np.ndarray:
+    """A punch comes. The end of the sound is where it lands."""
+    return slide(420, 1100, seconds, 0.8)
+
+
+def my_punch() -> np.ndarray:
+    return noise(0.07, 0.35, 0.02, 4)
+
+
+def hit_one() -> np.ndarray:
+    """You hit: two bright bells."""
+    return join(bell(784, 0.07, 0.9), bell(1175, 0.14, 0.8))
+
+
+def took_one() -> np.ndarray:
+    """You are hit: a thud and two low notes."""
+    return struck(1)
+
+
+def steady_again() -> np.ndarray:
+    return soft(392, 0.08, 0.5)
+
+
 # ---- the opening announcement --------------------------------------------
 def intro_start() -> np.ndarray:
     """The bell, and two boxers who come closer."""

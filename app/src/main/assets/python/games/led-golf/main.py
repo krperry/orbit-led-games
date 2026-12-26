@@ -5,12 +5,17 @@ import random
 
 import pygame
 
+import handheld
 import shell
 from courses import (GREEN, LANE, LONG, OUT, RANGE, ROUGH, SAND, SHORT,
                      SHORT_HARD, WATER, Course)
 from game import (BREAK, CHARGE, CLUBS, FEET, FLIGHT, HOLE_OVER, LIGHTS, OVER,
                   READY, ROLL, SHOW, Drill, Game, Rules, putt, score_name,
                   to_par)
+from gamemenu import (DRILLS, EXTENDED, HOW_EXTENDED, ORIGINAL,
+                      THE_ORIGINAL, choices)
+from original import (SPEED_OPTION, OriginalFirst, lessons, newer,
+                      or_original)
 from picture import Links
 from shell import LEARN, ON_OFF, QUIZ, VOLUMES, Shell, plural
 
@@ -106,15 +111,29 @@ def daily_course(day):
     return Course("Daily challenge", tuple(dice.sample(LONG.holes, 9)))
 
 
-class App(Shell):
+class App(OriginalFirst, Shell):
     NAME = "LED Golf"
-    VERSION = "1.0.1"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "aim": "Aim and power volume", "ball": "Ball volume",
         "ground": "Ground volume", "arcade": "Score volume"}
+    ALWAYS = ("arcade",)       # what the original sounds like
     VOLUME_LINES = ("Aim and power volume", "Ball volume", "Ground volume",
                     "Score volume")
+    HANDHELD = handheld.Handheld
+    GAMES = {
+        ORIGINAL: (THE_ORIGINAL,),
+        EXTENDED: ("Nine holes", "Nine holes, challenge", "Eighteen holes",
+                   "Daily challenge", "Two players", "Custom round")}
+    GAME_OPTIONS = {
+        ORIGINAL: [*SPEED_OPTION, *handheld.OPTIONS],
+        EXTENDED: ["Course", "Players", "Power climbs",
+                   "Bell at the cup's power", "Choose clubs", "Wind",
+                   "A hole ends at", "Two players count", DRILLS]}
+    AGAIN = ("Start this round again",)
     OPTIONS = {
+        **choices(GAMES), **SPEED_OPTION,
+        **handheld.OPTIONS,
         "Course": (("nine holes", "nine holes, challenge",
                     "eighteen holes"), "nine holes"),
         "Players": (("1", "2", "3", "4"), "1"),
@@ -131,28 +150,26 @@ class App(Shell):
         "Ground volume": (VOLUMES, "80"),
         "Score volume": (VOLUMES, "80")}
     PAGES = {
-        "Main menu": ["Nine holes", "Nine holes, challenge",
-                      "Eighteen holes", "Daily challenge", "Two players",
-                      "Custom round", "Practice", "High scores", "Settings",
-                      "Help"],
-        "Custom round": ["Start the custom round", "Course", "Players",
-                         "Power climbs", "Bell at the cup's power",
-                         "Choose clubs", "Wind", "A hole ends at",
-                         "Two players count"],
-        "Practice": ["Guided first hole", "Swings", "Aiming", "Flat putts",
-                     "Sloped putts", "Trouble", LEARN, QUIZ,
-                     "Practice guide"],
+        DRILLS: [
+            "Guided first hole", "Swings", "Aiming", "Flat putts",
+            "Sloped putts", "Trouble", "Practice guide"],
         "Settings": ["Sound delay"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [
+            LEARN, QUIZ, "How to play", HOW_EXTENDED,
+            "Full help page", "About"],
         "Game menu": ["Go on with the game", "Start this round again",
                       "Settings", "Help", "Leave the game"]}
     TEXTS = {
-        "How to play": HELP, "Practice guide": GUIDE,
-        "About": [f"{NAME}, version {VERSION}. A new game in the style of "
-                  "the LED handhelds of the late 1970s. It is not a copy of "
-                  "any of them, and is not connected with their makers. The "
-                  "source code is at github.com/krperry/led-golf."]}
+        "How to play": handheld.HELP, HOW_EXTENDED: HELP,
+        "Practice guide": GUIDE,
+        "About": [f"{NAME}, version {VERSION}. It plays like the LED golf "
+                  "game by Bandai, which Tandy sold as Championship "
+                  "Electronic Golf, made again from a video, and has "
+                  "newer courses too. It is fan-made and is not connected "
+                  "with its makers. The source code is at "
+                  "github.com/krperry/led-golf."]}
     RECORDS = {
+        **handheld.RECORDS,
         "nine": "Nine holes: {} strokes",
         "nine hard": "Nine holes, challenge: {} strokes",
         "eighteen": "Eighteen holes: {} strokes"}
@@ -169,7 +186,7 @@ class App(Shell):
         super().__init__(panel=Links, **more)
 
     # ---- starting --------------------------------------------------------
-    def actions(self):
+    def newer_actions(self):
         c = self.chosen
 
         def drill(words, *drills):
@@ -189,7 +206,7 @@ class App(Shell):
                 seed=today.toordinal()),
             "Two players": lambda: self.start(Rules(players=2),
                                               "Two players. "),
-            "Start the custom round": lambda: self.start(Rules(
+            "Custom round": lambda: self.start(Rules(
                 {"nine holes": SHORT, "nine holes, challenge": SHORT_HARD,
                  "eighteen holes": LONG}[c["Course"]], int(c["Players"]),
                 c["Power climbs"], c["Bell at the cup's power"] == "on",
@@ -213,6 +230,7 @@ class App(Shell):
             "Start this round again": lambda: self.start(
                 *self.restart[:3], guided=self.restart[3])}
 
+    @newer
     def start(self, rules, words="", record="", guided=False, seed=None):
         self.restart = (rules, words, record, guided)
         self.record, self.result, self.later = record, "", []
@@ -221,7 +239,7 @@ class App(Shell):
                          else seed)
         self.begin(words + self.tee_text())
 
-    def try_out(self):
+    def try_newer(self):
         self.start(Rules(), seed=1)
         self.game.swing(17)
 
@@ -270,6 +288,7 @@ class App(Shell):
             return
         super().key(key)
 
+    @or_original
     def game_key(self, key):
         g = self.game
         ask = {pygame.K_h: self.hole_text, pygame.K_l: self.lie_text,
@@ -299,11 +318,13 @@ class App(Shell):
             g.press()
         self.show_events()
 
+    @or_original
     def game_key_up(self, key):
         if key == pygame.K_SPACE:
             self.game.release(self.delay)
         self.show_events()
 
+    @or_original
     def let_go(self):
         """A swing that has begun is taken back. It is no stroke."""
         self.later = []
@@ -311,10 +332,12 @@ class App(Shell):
             self.game.cancel()
 
     # ---- time ------------------------------------------------------------
+    @or_original
     def busy(self):
         return self.game is not None and self.game.state in (
             CHARGE, FLIGHT, ROLL, SHOW)
 
+    @or_original
     def advance(self, seconds):
         for item in list(self.later):
             item[0] -= seconds
@@ -326,6 +349,7 @@ class App(Shell):
         self.show_events()
 
     # ---- what happened ---------------------------------------------------
+    @or_original
     def show_events(self):
         for kind, *details in self.game.take_events() if self.game else ():
             getattr(self, "on_" + kind.replace(" ", "_"))(*details)
@@ -776,12 +800,14 @@ class App(Shell):
                  self.cup_text(), self.weather_text()]
         return " ".join((*texts, self.what_to_do()))
 
+    @or_original
     def go_on_text(self):
         g = self.game
         if g.state in (OVER, HOLE_OVER):
             return self.what_to_do()
         return self.turn_text()
 
+    @or_original
     def score_line(self):
         g = self.game
         if g.practice:
@@ -789,6 +815,7 @@ class App(Shell):
         return f"{self.who()}{g.hole.name}   {self.aim_text(True)}   " \
                f"{self.standing_text() if g.player.card else ''}"
 
+    @or_original
     def prompt(self):
         g = self.game
         return {READY: "Hold Space for the power",
@@ -796,6 +823,7 @@ class App(Shell):
                 HOLE_OVER: "Space: next hole",
                 OVER: "Enter: menu"}.get(g.state, "")
 
+    @or_original
     def what_to_do(self):
         g = self.game
         if g.state == READY:
@@ -812,6 +840,7 @@ class App(Shell):
                 }.get(g.state, "The ball is moving.")
 
     # ---- the sound lessons -----------------------------------------------
+    @lessons
     def learn_items(self):
         """Every sound: its name, channel, maker, details and side."""
         def pan(side):
@@ -863,6 +892,7 @@ class App(Shell):
         return items
 
     # ---- picture ---------------------------------------------------------
+    @or_original
     def board_view(self):
         g = self.game
         ball = g.shot and round(g.shot.done * 40)
@@ -870,6 +900,7 @@ class App(Shell):
                 g.tries, tuple((p.x, p.y, p.strokes, p.done, p.total)
                                for p in g.players), tuple(g.holes_won))
 
+    @or_original
     def draw_board(self, surface):
         self.panel.draw(surface, self.game)
 

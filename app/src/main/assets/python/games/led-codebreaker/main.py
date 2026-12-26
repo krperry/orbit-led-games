@@ -4,9 +4,13 @@ import math
 
 import pygame
 
+import handheld
 import shell
 from game import (EXAMPLES, HINT_COST, NEXT, OVER, PLAY, READY, SECRET,
                   Examples, Game, Rules, clue)
+from gamemenu import (DRILLS, EXTENDED, HOW_EXTENDED, ORIGINAL,
+                      THE_ORIGINAL, choices)
+from original import OriginalFirst, lessons, newer, or_original
 from picture import Board
 from shell import LEARN, ON_OFF, QUIZ, VOLUMES, Shell, plural
 
@@ -58,15 +62,28 @@ def spelled(text):
     return " ".join(text)
 
 
-class App(Shell):
+class App(OriginalFirst, Shell):
     NAME = "LED Codebreaker"
-    VERSION = "1.0.1"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "keys": "Typing volume", "clue": "Clue volume",
         "clock": "Clock volume", "lock": "Lock volume"}
+    ALWAYS = ("arcade",)       # what the original sounds like
     VOLUME_LINES = ("Typing volume", "Clue volume", "Clock volume",
                     "Lock volume")
+    HANDHELD = handheld.Handheld
+    GAMES = {
+        ORIGINAL: (THE_ORIGINAL,),
+        EXTENDED: ("Beginner code", "Expert code", "Timed challenge",
+                   "Daily code", "Two players", "Custom code")}
+    GAME_OPTIONS = {
+        ORIGINAL: [*handheld.OPTIONS],
+        EXTENDED: ["Digits in the code", "Repeated digits", "Attempts",
+                   "Timer", "Hints", DRILLS]}
+    AGAIN = ("Start again",)
     OPTIONS = {
+        **choices(GAMES),
+        **handheld.OPTIONS,
         "Digits in the code": (("4", "5", "6"), "4"),
         "Repeated digits": (ON_OFF, "off"),
         "Attempts": (("6", "8", "10", "12", "15"), "10"),
@@ -78,26 +95,26 @@ class App(Shell):
         "Clock volume": (VOLUMES, "60"),
         "Lock volume": (VOLUMES, "80")}
     PAGES = {
-        "Main menu": ["Beginner code", "Expert code", "Timed challenge",
-                      "Daily code", "Two players", "Custom code", "Practice",
-                      "High scores", "Settings", "Help"],
-        "Custom code": ["Start the custom code", "Digits in the code",
-                        "Repeated digits", "Attempts", "Timer", "Hints"],
-        "Practice": ["Read the clues", "Guided code", "Code with help",
-                     LEARN, QUIZ, "Practice guide"],
+        DRILLS: [
+            "Read the clues", "Guided code", "Code with help",
+            "Practice guide"],
         "Settings": ["Say each typed digit"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [
+            LEARN, QUIZ, "How to play", HOW_EXTENDED,
+            "Full help page", "About"],
         "Game menu": ["Go on with the game", "Start again",
                       "Give up and hear the code", "Settings", "Help",
                       "Leave the game"]}
     TEXTS = {
-        "How to play": HELP, "Practice guide": GUIDE,
-        "About": [f"{NAME}, version {VERSION}. A new game of codes and logic "
-                  "in the style of the LED handhelds of the late 1970s. It "
-                  "is not a copy of any of them, and is not connected with "
-                  "their makers. The source code is at "
+        "How to play": handheld.HELP, HOW_EXTENDED: HELP,
+        "Practice guide": GUIDE,
+        "About": [f"{NAME}, version {VERSION}. It plays like Mattel "
+                  "Electronics Mind Boggler of 1978, made again from its "
+                  "manual, and has newer codes too. It is fan-made and is "
+                  "not connected with its makers. The source code is at "
                   "github.com/krperry/led-codebreaker."]}
     RECORDS = {
+        **handheld.RECORDS,
         "beginner": "Beginner code: {} points",
         "expert": "Expert code: {} points",
         "timed": "Timed challenge: {} points"}
@@ -111,7 +128,6 @@ class App(Shell):
         self.record = ""
         self.restart = (Rules(), "", "", None)
         super().__init__(panel=Board, **more)
-        self.list_saved()
 
     # ---- the saved game --------------------------------------------------
     @property
@@ -143,18 +159,16 @@ class App(Shell):
         elif g.state not in (READY, PLAY):
             self.save_path.unlink(missing_ok=True)
 
-    def list_saved(self):
+    def main_lines(self):
         """The main menu has a line for the saved game if there is one."""
-        lines = [line for line in self.pages["Main menu"] if line != SAVED]
-        if self.saved_game():
-            lines.insert(0, SAVED)
-        self.pages["Main menu"] = lines
+        return [SAVED] * bool(self.saved_game()) + super().main_lines()
 
     def show_page(self, page, line=None):
         if page == "Main menu":
-            self.list_saved()
+            self.match_menus()
         super().show_page(page, line)
 
+    @newer
     def open_saved(self):
         self.game, self.title_now, self.record = self.saved_game()
         self.restart = (self.game.rules, self.title_now, self.record, None)
@@ -166,7 +180,7 @@ class App(Shell):
             self.begin(f"{self.title_now}{self.go_on_text()}")
 
     # ---- starting --------------------------------------------------------
-    def actions(self):
+    def newer_actions(self):
         c = self.chosen
         minutes = c["Timer"].split()[0]
         custom = Rules(int(c["Digits in the code"]),
@@ -197,7 +211,7 @@ class App(Shell):
                 Rules(custom.length, custom.repeats, custom.attempts,
                       custom.minutes, custom.hints, players=2),
                 "Two players. "),
-            "Start the custom code": new(custom, "Custom code. "),
+            "Custom code": new(custom, "Custom code. "),
             "Read the clues": self.start_examples,
             "Guided code": lambda: self.start(
                 Rules(3, attempts=12, pool=6, helped=True), "Guided code. "),
@@ -206,6 +220,7 @@ class App(Shell):
             "Start again": self.start_again,
             "Give up and hear the code": self.give_up}
 
+    @newer
     def start(self, rules, title="", record="", seed=None):
         self.restart = (rules, title, record, seed)
         self.title_now, self.record, self.look = title, record, -1
@@ -221,6 +236,7 @@ class App(Shell):
         else:
             self.start(*self.restart)
 
+    @newer
     def start_examples(self):
         self.look = -1
         self.game = Examples()
@@ -228,6 +244,7 @@ class App(Shell):
                    "of the guess are exact, then how many are misplaced, and "
                    f"press Enter. {self.example_text()}")
 
+    @or_original
     def give_up(self):
         if isinstance(self.game, Examples) or self.game.state != PLAY:
             self.say("There is no code to give up now.")
@@ -236,7 +253,7 @@ class App(Shell):
         self.game.give_up()
         self.show_events()
 
-    def try_out(self):
+    def try_newer(self):
         self.start(Rules(minutes=5), seed=1)
         self.game.go_on()
         self.show_events()
@@ -253,6 +270,7 @@ class App(Shell):
             return
         super().key(key)
 
+    @or_original
     def game_key(self, key):
         g = self.game
         if key in DIGIT_KEYS:
@@ -312,6 +330,7 @@ class App(Shell):
         self.say(self.try_text(self.look))
 
     # ---- time ------------------------------------------------------------
+    @or_original
     def busy(self):
         g = self.game
         return (isinstance(g, Game) and g.state == PLAY
@@ -325,6 +344,7 @@ class App(Shell):
             self.stop_sounds()
             self.say(f"Go on. {self.go_on_text()}")
 
+    @or_original
     def advance(self, seconds):
         self.game.update(seconds)
         self.show_events()
@@ -334,6 +354,7 @@ class App(Shell):
         super().open_game_menu(silent)
 
     # ---- what happened ---------------------------------------------------
+    @or_original
     def show_events(self):
         events = self.game.take_events() if self.game else ()
         for kind, *details in events:
@@ -621,6 +642,7 @@ class App(Shell):
         return (f"Example {self.game.number + 1} of {len(EXAMPLES)}. The "
                 f"code is {spelled(code)}. The guess is {spelled(guess)}.")
 
+    @or_original
     def go_on_text(self):
         g = self.game
         if isinstance(g, Examples) or g.state != PLAY:
@@ -628,6 +650,7 @@ class App(Shell):
         last = f" {self.try_text(len(g.tries) - 1)}" if g.tries else ""
         return self.status_text() + last
 
+    @or_original
     def score_line(self):
         g = self.game
         if isinstance(g, Examples):
@@ -638,11 +661,13 @@ class App(Shell):
                 f"{min(len(g.tries) + 1, g.rules.attempts)} of "
                 f"{g.rules.attempts}")
 
+    @or_original
     def prompt(self):
         return {SECRET: "Type the secret code, then press Enter",
                 READY: "Enter: start", PLAY: "Type, then press Enter",
                 NEXT: "Enter: go on", OVER: "Enter: menu"}[self.game.state]
 
+    @or_original
     def what_to_do(self):
         g = self.game
         if isinstance(g, Examples):
@@ -660,6 +685,7 @@ class App(Shell):
             OVER: "The game is over. Press Enter for the menu."}[g.state]
 
     # ---- the sound lessons -----------------------------------------------
+    @lessons
     def learn_items(self):
         """Every sound: its name, channel, maker, details and side."""
         return [
@@ -681,6 +707,7 @@ class App(Shell):
             ("The time is up", "clock", "time_up", (), 0)]
 
     # ---- picture ---------------------------------------------------------
+    @or_original
     def board_view(self):
         g = self.game
         if isinstance(g, Examples):
@@ -689,6 +716,7 @@ class App(Shell):
                 else len(g.typed), len(g.tries), tuple(g.told),
                 tuple(g.scores), self.look, math.ceil(g.clock - 0.01))
 
+    @or_original
     def draw_board(self, surface):
         self.panel.draw(surface, self.game, self.look)
 

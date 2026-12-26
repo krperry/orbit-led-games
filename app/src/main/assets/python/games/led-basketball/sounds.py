@@ -33,6 +33,17 @@ def bump() -> np.ndarray:
     return mix(noise(0.08, 0.5, 0.01, 8), soft(110, 0.1, 0.5))
 
 
+def spot_step(row: int) -> np.ndarray:
+    """A step to a place where a shot can go in."""
+    return mix(step(row), join(silence(0.03),
+                               soft(ROW_NOTES[row] * 3, 0.06, 0.4)))
+
+
+def open_way() -> np.ndarray:
+    """Nobody is between you and the basket. Shoot!"""
+    return join(bell(1568, 0.05, 0.8), bell(2093, 0.09, 0.8))
+
+
 # ---- the defenders -------------------------------------------------------
 def defender(number: int, ahead: int) -> np.ndarray:
     """ahead is how many rows nearer the hoop than you it is, -4 to 4."""
@@ -116,6 +127,33 @@ def jump() -> np.ndarray:
 def hoop() -> np.ndarray:
     """Where the hoop is, when you ask for it."""
     return join(bell(1175, 0.12, 0.6), bell(1175, 0.3, 0.6))
+
+
+# The original's sounds. Notes and times were measured in videos of it.
+def blocked() -> np.ndarray:
+    """A defender stopped the shot."""
+    return pulse(2540, 0.08, 0.35, 0.5)
+
+
+def basket() -> np.ndarray:
+    """Ta-taaa! Two points."""
+    return join(pulse(3186, 0.2, 0.35, 0.5), pulse(2540, 0.58, 0.35, 0.5))
+
+
+def referee() -> np.ndarray:
+    """The whistle: three notes in quick turns."""
+    turn = [pulse(note, 0.0155, 0.35, 0.5) for note in (2842, 3251, 3789)]
+    return join(*(turn * 16))
+
+
+def buzzer(seconds: float = 1.5) -> np.ndarray:
+    """The end of a quarter, or of the game when it is long."""
+    return mix(pulse(1600, seconds, 0.2, 0.5), pulse(2675, seconds, 0.2, 0.5))
+
+
+def clock_tick() -> np.ndarray:
+    """The pace of the defense."""
+    return pulse(2540, 0.006, 0.35, 0.5)
 
 
 # ---- the clock and the score ---------------------------------------------

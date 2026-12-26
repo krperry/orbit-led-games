@@ -1,9 +1,14 @@
 """LED Ski Slalom, for blind and sighted players. Run: uv run main.py"""
 import pygame
 
+import handheld
 import shell
 from game import (FALLEN, GATE, LANES, LEVELS, LIVE, OVER, READY, ROUGH,
                   ROUGH_LONG, SNOWS, TREE, Game, Rules)
+from gamemenu import (DRILLS, EXTENDED, HOW_EXTENDED, ORIGINAL,
+                      THE_ORIGINAL, choices)
+from original import (SPEED_OPTION, OriginalFirst, lessons, newer,
+                      or_original)
 from picture import Slope
 from shell import LEARN, ON_OFF, QUIZ, VOLUMES, Shell, plural
 
@@ -65,19 +70,36 @@ def time_words(seconds: float) -> str:
             + f"{rest:.1f} seconds")
 
 
-class App(Shell):
+class App(OriginalFirst, Shell):
     NAME = "LED Ski Slalom"
-    VERSION = "1.0.0"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     CHANNELS = {
+        "motor": "Wind volume",
+        "steer": "Turning volume",
+        "steer row": "Turning volume",
+        "other 0": "Tree and rough snow volume",
+        "other 1": "Tree and rough snow volume",
         "danger": "Warning volume", "gate": "Gate volume",
         **{f"lane {n}": "Tree and rough snow volume" for n in range(LANES)},
         "skis": "Turning volume", "snow": "Turning volume",
         "wind": "Wind volume", "clock": "Clock volume",
         "arcade": "Score volume"}
+    ALWAYS = ("arcade", "motor",)       # what the original sounds like
     VOLUME_LINES = ("Warning volume", "Gate volume",
                     "Tree and rough snow volume", "Turning volume",
                     "Wind volume", "Clock volume", "Score volume")
+    HANDHELD = handheld.Handheld
+    GAMES = {
+        ORIGINAL: (THE_ORIGINAL,),
+        EXTENDED: ("Slalom time trial", "Easy time trial",
+                   "Endless downhill", "Custom run")}
+    GAME_OPTIONS = {
+        ORIGINAL: [*SPEED_OPTION, *handheld.OPTIONS],
+        EXTENDED: ["Difficulty", "Gates", "Snow", "Course", DRILLS]}
+    AGAIN = ("Ski this course again", "Ski a new course",)
     OPTIONS = {
+        **choices(GAMES), **SPEED_OPTION,
+        **handheld.OPTIONS,
         "Difficulty": (tuple(LEVELS), "standard"),
         "Gates": (("15", "25", "40", "until the time is up"), "25"),
         "Snow": (tuple(SNOWS), "packed"),
@@ -91,25 +113,26 @@ class App(Shell):
         "Clock volume": (VOLUMES, "40"),
         "Score volume": (VOLUMES, "60")}
     PAGES = {
-        "Main menu": ["Slalom time trial", "Easy time trial",
-                      "Endless downhill", "Custom run", "Practice",
-                      "High scores", "Settings", "Help"],
-        "Custom run": ["Start the custom run", "Difficulty", "Gates", "Snow",
-                       "Course"],
-        "Practice": ["Slow gates", "Gates only", "Trees and rough snow",
-                     "Everything, slowly", LEARN, QUIZ, "Practice guide"],
+        DRILLS: [
+            "Slow gates", "Gates only", "Trees and rough snow",
+            "Everything, slowly", "Practice guide"],
         "Settings": ["Direction in the gate sound"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [
+            LEARN, QUIZ, "How to play", HOW_EXTENDED,
+            "Full help page", "About"],
         "Game menu": ["Go on with the game", "Ski this course again",
                       "Ski a new course", "Settings", "Help",
                       "Leave the game"]}
     TEXTS = {
-        "How to play": HELP, "Practice guide": GUIDE,
-        "About": [f"{NAME}, version {VERSION}. A new game in the style of "
-                  "the LED handhelds of the late 1970s. It is not a copy of "
-                  "any of them, and is not connected with their makers. The "
-                  "source code is at github.com/krperry/led-ski-slalom."]}
-    RECORDS = {"endless": "Endless downhill: {} points",
+        "How to play": handheld.HELP, HOW_EXTENDED: HELP,
+        "Practice guide": GUIDE,
+        "About": [f"{NAME}, version {VERSION}. It plays like Mattel "
+                  "Electronics Ski Slalom of 1980, made again from its "
+                  "manual, and has newer runs too. It is fan-made and is "
+                  "not connected with its makers. The source code is at "
+                  "github.com/krperry/led-ski-slalom."]}
+    RECORDS = {**handheld.RECORDS,
+               "endless": "Endless downhill: {} points",
                "trial": "Slalom time trial: {:.1f} seconds",
                "easy": "Easy time trial: {:.1f} seconds"}
     HINT = ("Left, Right: turn   Up: faster   Down: brake   G: gate   "
@@ -126,7 +149,7 @@ class App(Shell):
         super().__init__(panel=Slope, **more)
 
     # ---- starting --------------------------------------------------------
-    def actions(self):
+    def newer_actions(self):
         c = self.chosen
 
         def practice(drill, words):
@@ -144,7 +167,7 @@ class App(Shell):
                 Rules("easy"), "Easy time trial, 25 gates. ", "easy"),
             "Endless downhill": lambda: self.start(
                 Rules(gates=0), "Endless downhill. ", "endless"),
-            "Start the custom run": custom,
+            "Custom run": custom,
             "Slow gates": practice("slow gates", "Slow gates. "),
             "Gates only": practice("gates", "Gates only. "),
             "Trees and rough snow": practice("hazards",
@@ -153,6 +176,7 @@ class App(Shell):
             "Ski this course again": self.again,
             "Ski a new course": lambda: self.start(*self.restart)}
 
+    @newer
     def start(self, rules, words="", record="", seed=None):
         self.restart = (rules, words, record)
         self.record, self.held, self.air = record, [], None
@@ -166,7 +190,7 @@ class App(Shell):
     def again(self):
         self.start(*self.restart, seed=self.game.seed)
 
-    def try_out(self):
+    def try_newer(self):
         self.start(Rules(), seed=1)
         self.game.begin()
 
@@ -224,6 +248,7 @@ class App(Shell):
             super().go_back()
 
     # ---- keys ------------------------------------------------------------
+    @or_original
     def game_key(self, key):
         g = self.game
         ask = {pygame.K_s: self.score_text, pygame.K_l: self.lane_text,
@@ -254,6 +279,7 @@ class App(Shell):
             g.begin()
         self.show_events()
 
+    @or_original
     def game_key_up(self, key):
         if key in self.held:
             self.held.remove(key)
@@ -271,6 +297,7 @@ class App(Shell):
         elif self.held[-1] in sides:
             self.game.steer(way)
 
+    @or_original
     def let_go(self):
         self.held, self.air = [], None
         if self.game:
@@ -279,9 +306,11 @@ class App(Shell):
             self.game.tapped = 0
 
     # ---- time ------------------------------------------------------------
+    @or_original
     def busy(self):
         return self.game is not None and self.game.state in (LIVE, FALLEN)
 
+    @or_original
     def advance(self, seconds):
         self.game.update(seconds)
         self.show_events()
@@ -344,6 +373,7 @@ class App(Shell):
         self.play(group, name, lane, *details, side=side, reach=reach)
 
     # ---- what happened ---------------------------------------------------
+    @or_original
     def show_events(self):
         for kind, *details in self.game.take_events() if self.game else ():
             getattr(self, "on_" + kind.replace(" ", "_"))(*details)
@@ -474,13 +504,16 @@ class App(Shell):
                 f"row: {t.best_row}. Falls: {t.falls}. Top speed "
                 f"{int(t.top)}.")
 
+    @or_original
     def go_on_text(self):
         return ("Press Enter for the menu, or R to ski the course again."
                 if self.game.state == OVER else "Press Space to start.")
 
+    @or_original
     def score_line(self):
         return f"{self.score_text()}   {self.lane_text()}"
 
+    @or_original
     def prompt(self):
         g = self.game
         if g.state == OVER:
@@ -498,6 +531,7 @@ class App(Shell):
         return ("Stay in this lane" if gate.lane == g.lane else
                 "Turn right" if gate.lane > g.lane else "Turn left")
 
+    @or_original
     def what_to_do(self):
         g = self.game
         if g.state == OVER:
@@ -516,6 +550,7 @@ class App(Shell):
                 "brakes.")
 
     # ---- the sound lessons -----------------------------------------------
+    @lessons
     def learn_items(self):
         """Every sound: its name, channel, maker, details and side."""
         side = self.side
@@ -559,6 +594,7 @@ class App(Shell):
             ("The time is up", "arcade", "over", (), 0)]
 
     # ---- picture ---------------------------------------------------------
+    @or_original
     def board_view(self):
         g = self.game
         return (g.state, g.lane, int(g.speed), g.points, g.tally.missed,
@@ -566,6 +602,7 @@ class App(Shell):
                 tuple((t.kind, t.lane, round(t.at - g.far))
                       for t in g.in_sight()), round(g.far))
 
+    @or_original
     def draw_board(self, surface):
         self.panel.draw(surface, self.game)
 

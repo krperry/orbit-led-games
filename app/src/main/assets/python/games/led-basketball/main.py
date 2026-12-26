@@ -1,10 +1,16 @@
 """LED Basketball, for blind and sighted players. Run: uv run main.py"""
+import functools
+
 import pygame
 
+import handheld
 import shell
 from game import (COLUMNS, DOWN, HOOP, LEFT, LIVE, LOOSE, METER, MIDDLE,
                   MOVING, OVER, READY, RIGHT, ROWS, TEAMS, UP, ComputerPlayer,
                   Game, Rules, distance, right_power)
+from gamemenu import (DRILLS, EXTENDED, HOW_EXTENDED, ORIGINAL,
+                      THE_ORIGINAL, GameMenu, choices)
+from handheld import GUARDS, HOW_ORIGINAL, LENGTH, LENGTHS, Handheld
 from picture import Court
 from shell import LEARN, ON_OFF, QUIZ, VOLUMES, Shell, plural
 
@@ -45,7 +51,7 @@ HELP = [
     "now. Press it again for the full help in your web browser.",
 ]
 GUIDE = [
-    "Start with Learn the sounds, in the Practice menu.",
+    "Start with Learn the sounds, in Help.",
     "Then open Shot meter. There are no defenders and no clock. Each time you "
     "start from a new place. Hold the Space bar, and let go on the bell. The "
     "game tells you how close you were.",
@@ -59,9 +65,22 @@ GUIDE = [
 ]
 
 
-class App(Shell):
+def or_original(method):
+    """While the original game is played, its Handheld does this instead."""
+    @functools.wraps(method)
+    def run(self, *details):
+        if self.original and self.game:
+            return getattr(self.original, method.__name__)(*details)
+        return method(self, *details)
+    return run
+
+
+SPEED = "Speed"
+
+
+class App(GameMenu, Shell):
     NAME = "LED Basketball"
-    VERSION = "1.0.1"                    # keep the same as pyproject.toml
+    VERSION = "1.3.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "player": "Player volume", "defender 0": "Defender volume",
         "defender 1": "Defender volume", "defender 2": "Defender volume",
@@ -69,7 +88,20 @@ class App(Shell):
         "clock": "Clock volume", "arcade": "Score volume"}
     VOLUME_LINES = ("Player volume", "Defender volume", "Warning volume",
                     "Ball volume", "Clock volume", "Score volume")
+    GAMES = {
+        ORIGINAL: (THE_ORIGINAL,),
+        EXTENDED: ("Play the computer", "Challenge the computer",
+                   "Two players", "Custom game")}
+    GAME_OPTIONS = {
+        ORIGINAL: [SPEED, GUARDS, LENGTH],
+        EXTENDED: ["Difficulty", "Players", "Defenders", "Quarters",
+                   "Seconds in a quarter", "Three-point shots",
+                   "Tied games", DRILLS]}
     OPTIONS = {
+        **choices(GAMES),
+        SPEED: (("1", "2", "slow"), "1"),
+        GUARDS: (("5", "4", "3", "2"), "5"),
+        LENGTH: (tuple(LENGTHS), "2 and a half minutes"),
         "Difficulty": (("easy", "standard", "challenging"), "standard"),
         "Players": ((ONE, TWO), ONE),
         "Defenders": (("2", "3"), "2"),
@@ -87,32 +119,32 @@ class App(Shell):
         "Clock volume": (VOLUMES, "40"),
         "Score volume": (VOLUMES, "80")}
     PAGES = {
-        "Main menu": ["Play the computer", "Challenge the computer",
-                      "Two players", "Custom game", "Practice",
-                      "High scores", "Settings", "Help"],
-        "Custom game": ["Start the custom game", "Difficulty", "Players",
-                        "Defenders", "Quarters", "Seconds in a quarter",
-                        "Three-point shots", "Tied games"],
-        "Practice": ["Shot meter", "Empty court",
-                     "One defender standing still", "Moving defenders",
-                     LEARN, QUIZ, "Practice guide"],
+        DRILLS: ["Shot meter", "Empty court", "One defender standing still",
+                 "Moving defenders", "Practice guide"],
         "Settings": ["The computer's turns", "Defender sounds",
                      "Sound delay"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [LEARN, QUIZ, HOW_ORIGINAL, HOW_EXTENDED,
+                 "Full help page", "About"],
         "Game menu": ["Go on with the game", "Start this game again",
                       "Settings", "Help", "Leave the game"]}
     TEXTS = {
-        "How to play": HELP, "Practice guide": GUIDE,
-        "About": [f"{NAME}, version {VERSION}. A new game in the style of "
-                  "the LED handhelds of the late 1970s. It is not a copy of "
-                  "any of them, and is not connected with their makers. The "
-                  "source code is at github.com/krperry/led-basketball."]}
+        HOW_ORIGINAL: handheld.HELP, HOW_EXTENDED: HELP,
+        "Practice guide": GUIDE,
+        "About": [f"{NAME}, version {VERSION}. Mattel Electronics "
+                  "Basketball of 1978, made again from its manual, and a new "
+                  "basketball game. It is fan-made and is not connected with "
+                  "Mattel. The source code is at "
+                  "github.com/krperry/led-basketball."]}
     RECORDS = {
+        "original 1": "Most points of a team, speed 1: {}",
+        "original 2": "Most points of a team, speed 2: {}",
         "standard": "Most points against the computer: {}",
         "challenge": "Most points in a challenge game: {}"}
     HINT = ("Arrows: move   Hold Space: shoot   R: rebound   G: game   "
             "F1: help   Esc: menu")
+    NEW_HINT = HINT
     game: Game | None
+    original: Handheld | None = None     # set while the original is played
 
     def __init__(self, **more):
         self.radar = [0.0, 0.0, 0.0]     # until each defender is heard
@@ -130,13 +162,15 @@ class App(Shell):
     def actions(self):
         c = self.chosen
         return {
+            "Play": self.play_chosen,
+            THE_ORIGINAL: lambda: self.start_original(c[SPEED]),
             "Play the computer": lambda: self.start(
                 Rules(solo=True), "You are Home. ", "standard"),
             "Challenge the computer": lambda: self.start(
                 Rules("challenging", 3, three_points=True, solo=True),
                 "Challenge game. You are Home. ", "challenge"),
             "Two players": lambda: self.start(Rules(), "Two players. "),
-            "Start the custom game": lambda: self.start(Rules(
+            "Custom game": lambda: self.start(Rules(
                 c["Difficulty"], int(c["Defenders"]), int(c["Quarters"]),
                 float(c["Seconds in a quarter"]),
                 c["Three-point shots"] == "on",
@@ -152,9 +186,18 @@ class App(Shell):
                 "One defender standing still. "),
             "Moving defenders": lambda: self.start(
                 Rules(c["Difficulty"], endless=True), "Moving defenders. "),
-            "Start this game again": lambda: self.start(*self.restart)}
+            "Start this game again": lambda: (
+                self.start_original(self.original.speed) if self.original
+                else self.start(*self.restart))}
+
+    def start_original(self, speed, seed=None):
+        self.original = Handheld(self, speed, self.rng.randrange(10 ** 9)
+                                 if seed is None else seed)
+        self.game, self.HINT = self.original.game, Handheld.HINT
+        self.begin(self.original.ready_text())
 
     def start(self, rules, words="", record="", seed=None):
+        self.original, self.HINT = None, self.NEW_HINT
         self.restart = (rules, words, record)
         self.record = record
         seed = self.rng.randrange(10 ** 9) if seed is None else seed
@@ -169,6 +212,7 @@ class App(Shell):
         self.game.begin()
 
     # ---- keys ------------------------------------------------------------
+    @or_original
     def game_key(self, key):
         g = self.game
         ask = {pygame.K_s: self.score_text, pygame.K_t: self.shot_clock_text,
@@ -202,6 +246,7 @@ class App(Shell):
             g.rebound()
         self.show_events()
 
+    @or_original
     def game_key_up(self, key):
         g = self.game
         if key in self.held:
@@ -211,6 +256,7 @@ class App(Shell):
             g.release(self.delay)
         self.show_events()
 
+    @or_original
     def let_go(self):
         """A shot that was being held is taken back, not thrown."""
         self.held = []
@@ -220,6 +266,7 @@ class App(Shell):
                 self.game.state = LIVE
 
     # ---- time ------------------------------------------------------------
+    @or_original
     def busy(self):
         return self.game is not None and (
             self.game.state in MOVING or self.game.computer_has_ball)
@@ -230,6 +277,7 @@ class App(Shell):
         return (self.game.computer_has_ball
                 and self.chosen["The computer's turns"] == "quick")
 
+    @or_original
     def advance(self, seconds):
         g = self.game
         if self.quick_turn and g.state in (READY, *MOVING):
@@ -275,6 +323,7 @@ class App(Shell):
                   reach=reach)
 
     # ---- what happened ---------------------------------------------------
+    @or_original
     def show_events(self):
         for kind, *details in self.game.take_events() if self.game else ():
             handler = getattr(self, "on_" + kind.replace(" ", "_"), None)
@@ -480,10 +529,12 @@ class App(Shell):
             f"{plural(t.steals, 'ball')} lost to steals."
             for i, t in enumerate(self.game.tally[:teams]))
 
+    @or_original
     def go_on_text(self):
         return ("Press Enter for the menu." if self.game.state == OVER
                 else self.turn_text())
 
+    @or_original
     def score_line(self):
         g = self.game
         if g.rules.endless:
@@ -491,6 +542,7 @@ class App(Shell):
         return (f"{self.score_text()}   {self.clock_text()}   "
                 f"{self.shot_clock_text()}")
 
+    @or_original
     def prompt(self):
         g = self.game
         if g.state == OVER:
@@ -502,6 +554,7 @@ class App(Shell):
                 METER: "Let go on the marked light",
                 LOOSE: "Get to the ball and press R"}.get(g.state, "")
 
+    @or_original
     def what_to_do(self):
         g = self.game
         if g.state == OVER:
@@ -557,6 +610,19 @@ class App(Shell):
             ("You jump and miss the ball", "player", "jump", (), 0),
             ("The hoop, when you press B", "ball", "hoop", (), 0),
             ("The last seconds of the shot clock", "clock", "hurry", (), 0),
+            ("Original game: a step to a place to shoot from", "player",
+             "spot_step", (3,), 0),
+            ("Original game: the way to the basket is clear", "warning",
+             "open_way", (), 0),
+            ("Original game: your shot is blocked", "arcade", "blocked", (),
+             0),
+            ("Original game: a basket", "arcade", "basket", (), 0),
+            ("Original game: the whistle, you lose the ball", "arcade",
+             "referee", (), 0),
+            ("Original game: the end of a quarter", "arcade", "buzzer", (),
+             0),
+            ("Original game: the ticking", "clock", "clock_tick", (),
+             0),
             ("Two points", "arcade", "points", (2,), 0),
             ("Three points", "arcade", "points", (3,), 0),
             ("You lose the ball", "arcade", "lost", (), 0),
@@ -565,6 +631,7 @@ class App(Shell):
             ("End of the game", "arcade", "final_horn", (), 0)]
 
     # ---- picture ---------------------------------------------------------
+    @or_original
     def board_view(self):
         g = self.game
         return (g.state, g.place, g.ball, g.power, int(g.timer * 30),
@@ -572,6 +639,7 @@ class App(Shell):
                 g.quarter, tuple(g.scores),
                 tuple((d.place, d.reach > 0) for d in g.defenders))
 
+    @or_original
     def draw_board(self, surface):
         self.panel.draw(surface, self.game)
 

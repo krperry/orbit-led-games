@@ -5,6 +5,7 @@ import shell
 from game import (DOWN, FULL, LEFT, LEVELS, LIVE, LOW, OVER, PULSE, READY,
                   RIGHT, ROWS, SET, SHOW, STRIKE, TAG, UP, WINDUP, Game,
                   Rules)
+from gamemenu import DRILLS, EXTENDED, GameMenu, choices
 from picture import Street
 from shell import LEARN, ON_OFF, QUIZ, VOLUMES, Shell, plural
 
@@ -77,15 +78,21 @@ GUIDE = [
 ]
 
 
-class App(Shell):
-    NAME, VERSION = "LED Street Fighting", "1.0.0"
+class App(GameMenu, Shell):
+    NAME, VERSION = "LED Street Fighting", "1.1.0"
     CHANNELS = {
         "player": "Player volume", "rival": "Challenger volume",
         "warning": "Windup volume", "goal": "Token volume",
         "floor": "Obstacle volume", "result": "Result volume",
         "heart": "Charge volume", "clock": "Clock volume",
         "arcade": "Bell volume"}
+    GAMES = {EXTENDED: ("Walk the five sectors", "Easy walk",
+                        "Challenging walk", "Endless walk", TWO,
+                        "Custom walk")}
+    GAME_OPTIONS = {EXTENDED: ["Difficulty", "Sectors", "Moves",
+                               "Challengers at once", "Time limit", DRILLS]}
     OPTIONS = {
+        **choices(GAMES),
         "Difficulty": (tuple(LEVELS), "easy"),
         "Sectors": (("1", "3", "5"), "5"),
         "Moves": (("simple", "advanced"), "simple"),
@@ -103,17 +110,10 @@ class App(Shell):
         "Sparkle of tokens": (ON_OFF, "on")}
     ALWAYS = ("arcade", "result")
     PAGES = {
-        "Main menu": ["Walk the five sectors", "Easy walk",
-                      "Challenging walk", "Endless walk", TWO,
-                      "Custom walk", "Practice", "High scores", "Settings",
-                      "Help"],
-        "Custom walk": ["Start the custom walk", "Difficulty", "Sectors",
-                        "Moves", "Challengers at once", "Time limit"],
-        "Practice": ["Walking", "Finding tokens", "Reading windups",
-                     "One challenger", "Two challengers", LEARN, QUIZ,
-                     "Practice guide"],
+        DRILLS: ["Walking", "Finding tokens", "Reading windups",
+                 "One challenger", "Two challengers", "Practice guide"],
         "Settings": ["Sparkle of tokens"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [LEARN, QUIZ, "How to play", "Full help page", "About"],
         "Game menu": ["Go on with the game", AGAIN, "Settings", "Help",
                       "Leave the game"]}
     VOLUME_LINES = tuple(CHANNELS.values())
@@ -176,6 +176,7 @@ class App(Shell):
             return lambda: self.start(
                 Rules(self.chosen["Difficulty"], drill=name), words)
         return {
+            "Play": self.play_chosen,
             "Walk the five sectors": lambda: self.start(
                 Rules(), "", "standard"),
             "Easy walk": lambda: self.start(
@@ -190,7 +191,7 @@ class App(Shell):
                 self.custom_rules(), "Two players. Both walk through the "
                 "same sectors, one after the other. Player 1 begins. ",
                 turns=[]),
-            "Start the custom walk": lambda: self.start(
+            "Custom walk": lambda: self.start(
                 self.custom_rules(), "Custom walk. "),
             "Walking": drill("walk", "Walking. The exit on the right is "
                              "open. "),

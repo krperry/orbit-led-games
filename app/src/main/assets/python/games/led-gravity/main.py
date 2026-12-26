@@ -1,9 +1,14 @@
 """LED Gravity, for blind and sighted players. Run: uv run main.py"""
 import pygame
 
+import classic
+import handheld
 import shell
 from game import (DOCK, LEVELS, MODES, OVER, PLAY, POD, READY, RELAY, ROUND,
                   SORT, Game, Rules)
+from gamemenu import DRILLS, EXTENDED, HOW_EXTENDED, ORIGINAL, choices
+from original import (SPEED_OPTION, OriginalFirst, lessons, newer,
+                      or_original)
 from picture import Tracks
 from shell import LEARN, QUIZ, VOLUMES, Shell, plural
 
@@ -52,17 +57,29 @@ GUIDE = [
 ]
 
 
-class App(Shell):
+class App(OriginalFirst, Shell):
     NAME = "LED Gravity"
-    VERSION = "1.0.0"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     CHANNELS = {
+        "ticking": "Result volume",
         "track0": "Track volume", "track1": "Track volume",
         "track2": "Track volume", "track3": "Track volume",
         "ring": "Ring volume", "keys": "Key volume",
         "arcade": "Result volume", "bonus": "Bonus volume"}
+    ALWAYS = ("arcade", "ticking",)       # what the original sounds like
     VOLUME_LINES = ("Track volume", "Ring volume", "Key volume",
                     "Result volume", "Bonus volume")
+    HANDHELD = handheld.Handheld
+    GAMES = {
+        ORIGINAL: tuple(classic.MODES),
+        EXTENDED: tuple(MODES)}
+    GAME_OPTIONS = {
+        ORIGINAL: [*SPEED_OPTION, *handheld.OPTIONS],
+        EXTENDED: ["Level", DRILLS]}
+    AGAIN = ("Start again",)
     OPTIONS = {
+        **choices(GAMES), **SPEED_OPTION,
+        **handheld.OPTIONS,
         "Level": (tuple(LEVELS), "standard"),
         "Sound delay": (DELAYS, "none"),
         "Track volume": (VOLUMES, "80"),
@@ -71,26 +88,28 @@ class App(Shell):
         "Result volume": (VOLUMES, "80"),
         "Bonus volume": (VOLUMES, "40")}
     PAGES = {
-        "Main menu": [*MODES, "Level", "Practice", "High scores", "Settings",
-                      "Help"],
-        "Practice": ["Relay, one track", "Relay, two tracks",
-                     "Relay, four tracks", "Sorter, one track",
-                     "Sorter, two tracks", "Sorter, four tracks",
-                     "Docking, ring at rest", "Docking, moving ring", LEARN,
-                     QUIZ, "Practice guide"],
+        DRILLS: [
+            "Relay, one track", "Relay, two tracks", "Relay, four tracks",
+            "Sorter, one track", "Sorter, two tracks",
+            "Sorter, four tracks", "Docking, ring at rest",
+            "Docking, moving ring", "Practice guide"],
         "Settings": ["Sound delay"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        "Help": [
+            LEARN, QUIZ, "How to play", HOW_EXTENDED,
+            "Full help page", "About"],
         "Game menu": ["Go on with the game", "Start again", "Settings",
                       "Help", "Leave the game"]}
     TEXTS = {
-        "How to play": HELP, "Practice guide": GUIDE,
-        "About": [f"{NAME}, version {VERSION}. Three new reflex games in the "
-                  "style of the LED handhelds of about 1980. It is not a "
-                  "copy of any of them, and is not connected with their "
-                  "makers. The source code is at "
-                  "github.com/krperry/led-gravity."]}
-    RECORDS = {f"{mode} {level}": f"{mode}, {level}: {{}} points"
-               for mode in MODES for level in LEVELS}
+        "How to play": handheld.HELP, HOW_EXTENDED: HELP,
+        "Practice guide": GUIDE,
+        "About": [f"{NAME}, version {VERSION}. It plays like Mattel "
+                  "Electronics Gravity of 1980, made again from its "
+                  "manual and a video, and has newer games too. It is "
+                  "fan-made and is not connected with its makers. The "
+                  "source code is at github.com/krperry/led-gravity."]}
+    RECORDS = {**handheld.RECORDS, **{
+               f"{mode} {level}": f"{mode}, {level}: {{}} points"
+               for mode in MODES for level in LEVELS}}
     HINT = ("A S D F: tracks   Arrows   Space: dock   G: score   M: misses   "
             "P: places   F1: help")
     game: Game | None
@@ -101,7 +120,7 @@ class App(Shell):
         super().__init__(panel=Tracks, **more)
 
     # ---- starting --------------------------------------------------------
-    def actions(self):
+    def newer_actions(self):
         level = self.chosen["Level"]
 
         def drill(mode, tracks, words, **more):
@@ -129,6 +148,7 @@ class App(Shell):
             "Docking, moving ring": drill(DOCK, four, "The ring moves. "),
             "Start again": lambda: self.start(*self.restart)}
 
+    @newer
     def start(self, rules, words="", record="", seed=None):
         self.restart = (rules, words, record)
         self.record = record
@@ -136,12 +156,13 @@ class App(Shell):
                          if seed is None else seed, self.delay)
         self.begin(f"{words}{self.ready_text()}")
 
-    def try_out(self):
+    def try_newer(self):
         self.start(Rules(), seed=1)
         self.game.go_on()
         self.game.take_events()
 
     # ---- keys ------------------------------------------------------------
+    @or_original
     def game_key(self, key):
         g = self.game
         if key in TRACK_KEYS:
@@ -169,14 +190,17 @@ class App(Shell):
         self.show_events()
 
     # ---- time ------------------------------------------------------------
+    @or_original
     def busy(self):
         return self.game is not None and self.game.state == PLAY
 
+    @or_original
     def advance(self, seconds):
         self.game.update(seconds)
         self.show_events()
 
     # ---- what happened ---------------------------------------------------
+    @or_original
     def show_events(self):
         for kind, *details in self.game.take_events() if self.game else ():
             getattr(self, "on_" + kind.replace(" ", "_"))(*details)
@@ -311,14 +335,17 @@ class App(Shell):
             words.append(f"Your gate is {KEYS[g.selected]}")
         return ". ".join(words or ["Nothing falls now"]) + "."
 
+    @or_original
     def go_on_text(self):
         return self.what_to_do()
 
+    @or_original
     def score_line(self):
         g = self.game
         level = "practice" if g.rules.count else g.rules.level
         return f"{g.rules.mode}, {level}"
 
+    @or_original
     def prompt(self):
         g = self.game
         if g.state != PLAY:
@@ -327,6 +354,7 @@ class App(Shell):
                 RELAY: "A S D F: throw the orb up",
                 DOCK: "Left, Right: pod   Space: dock"}[g.rules.mode]
 
+    @or_original
     def what_to_do(self):
         g = self.game
         if g.state == READY:
@@ -343,6 +371,7 @@ class App(Shell):
                   "When it is at the bottom, press Space."}[g.rules.mode]
 
     # ---- the sound lessons -----------------------------------------------
+    @lessons
     def learn_items(self):
         """Every sound: its name, channel, maker, details and side."""
         def at(track):
@@ -385,6 +414,7 @@ class App(Shell):
         return items
 
     # ---- picture ---------------------------------------------------------
+    @or_original
     def board_view(self):
         g = self.game
         return (g.state, g.score, g.combo, g.misses, g.done, g.selected,
@@ -392,6 +422,7 @@ class App(Shell):
                     (t.kind, t.track, round(t.height * 8))
                     for t in g.things))
 
+    @or_original
     def draw_board(self, surface):
         self.panel.draw(surface, self.game)
 

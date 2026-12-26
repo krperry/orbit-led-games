@@ -271,6 +271,53 @@ def won() -> np.ndarray:
     return join(soft(523, 0.07, 0.6), soft(784, 0.14, 0.6))
 
 
+# ---- the original game ---------------------------------------------------
+# Notes and times were measured in videos of it, except the first two.
+def spot_step(row: int) -> np.ndarray:
+    """A step to a place where a shot can go in."""
+    return mix(step(row), join(silence(0.03),
+                               soft(1760, 0.06, 0.4)))
+
+
+def open_way() -> np.ndarray:
+    """Nobody is between you and the net. Shoot!"""
+    return join(bell(1568, 0.05, 0.8), bell(2093, 0.09, 0.8))
+
+
+def free_bump() -> np.ndarray:
+    """The high beep of a bump."""
+    return pulse(1970, 0.09, 0.45, 0.5)
+
+
+def one_beep() -> np.ndarray:
+    return pulse(1765, 0.12, 0.45, 0.5)
+
+
+def two_beeps() -> np.ndarray:
+    return join(one_beep(), silence(0.06), one_beep())
+
+
+def referee(seconds: float = 0.6) -> np.ndarray:
+    """A whistle."""
+    turn = [pulse(note, 0.012, 0.35, 0.5) for note in (1435, 1765, 1593)]
+    return join(*(turn * round(seconds / 0.036)))
+
+
+def two_whistles() -> np.ndarray:
+    """A penalty."""
+    return join(referee(0.55), silence(0.1), referee(0.55))
+
+
+def sirens(count: int) -> np.ndarray:
+    """Four for a goal. Each rises and starts again."""
+    return join(*([slide(950, 1520, 0.42, 0.4), silence(0.01)] * count))
+
+
+def clock_tick() -> np.ndarray:
+    """The pace of the defense."""
+    return pulse(2627, 0.006, 0.3, 0.5)
+
+
 # ---- the opening announcement --------------------------------------------
 def intro_start() -> np.ndarray:
     """A crowd, a face-off, and a race up the ice."""

@@ -10,6 +10,7 @@ if str(ORBIT) not in sys.path:
 
 from orbit import runner  # noqa: E402
 
+DOTS = tuple(range(3001, 3007))
 LEFT, RIGHT, UP, DOWN, SELECT = 3014, 3015, 3016, 3017, 3018
 SPACE, DOT7, LEAVE = 3009, 3007, 3445
 
@@ -73,13 +74,26 @@ class Player:
             self.press(SELECT)
             self.wait(0.7)
 
+    def pick(self, name="", kind="extended"):
+        """Choose a game in the main menu, as its lines do."""
+        import gamemenu
+        app = self.app
+        if gamemenu.TYPE in app.options:
+            app.set_option(gamemenu.TYPE, kind)
+        if name and len(app.GAMES[kind]) > 1:
+            app.set_option(gamemenu.game_line(kind, app.GAMES), name)
+
+    def start(self, name="", kind="extended"):
+        self.pick(name, kind)
+        self.choose("Play")
+
     def wander(self, steps):
         """Press keys at random, in the menus and in the games."""
         pick, letters = self.random, LETTERS[self.run.folder]
         for _ in range(steps):
             if self.app.page == "game":
                 code = pick.choice(
-                    [LEFT, RIGHT, UP, DOWN, SPACE, SPACE, SELECT]
+                    [LEFT, RIGHT, UP, DOWN, SPACE, SPACE, SELECT, *DOTS]
                     + [cell(x) for x in letters])
                 if pick.random() < 0.004:
                     code = LEAVE

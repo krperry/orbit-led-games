@@ -1,9 +1,14 @@
 """LED Sub Chase, for blind and sighted players. Run: uv run main.py"""
 import pygame
 
+import handheld
 import shell
 from game import (BEARINGS, COLUMNS, DOWN, LEFT, LEVELS, LIVE, NOTICE,
                   OVER, READY, RIGHT, ROWS, SHOW, TURNS, UP, Game, Rules)
+from gamemenu import (DRILLS, EXTENDED, HOW_EXTENDED, ORIGINAL,
+                      THE_ORIGINAL, choices)
+from original import (SPEED_OPTION, OriginalFirst, lessons, newer,
+                      or_original)
 from picture import Water
 from shell import LEARN, ON_OFF, QUIZ, VOLUMES, Shell, plural
 
@@ -61,18 +66,31 @@ GUIDE = [
 ]
 
 
-class App(Shell):
+class App(OriginalFirst, Shell):
     NAME = "LED Sub Chase"
-    VERSION = "1.0.1"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "danger": "Danger volume", "sonar": "Echo volume",
         "passive": "Passive sonar volume", "ship": "Ship volume",
         "marker": "Marker volume", "target": "Echo volume",
         "clock": "Clock volume", "arcade": "Score volume"}
+    ALWAYS = ("arcade",)       # what the original sounds like
     VOLUME_LINES = ("Danger volume", "Echo volume", "Passive sonar volume",
                     "Marker volume", "Ship volume", "Clock volume",
                     "Score volume")
+    HANDHELD = handheld.Handheld
+    GAMES = {
+        ORIGINAL: (THE_ORIGINAL,),
+        EXTENDED: ("Standard search", "Challenge search",
+                   "Rescue the drones", "Custom search")}
+    GAME_OPTIONS = {
+        ORIGINAL: [*SPEED_OPTION, *handheld.OPTIONS],
+        EXTENDED: ["Difficulty", "Seconds to play", "Markers",
+                   "Incoming pulses", DRILLS]}
+    AGAIN = ("Start this game again",)
     OPTIONS = {
+        **choices(GAMES), **SPEED_OPTION,
+        **handheld.OPTIONS,
         "Difficulty": (tuple(LEVELS), "standard"),
         "Seconds to play": (EVEN_TIMES, "180"),
         "Markers": (("10", "20", "30"), "20"),
@@ -85,25 +103,24 @@ class App(Shell):
         "Clock volume": (VOLUMES, "40"),
         "Score volume": (VOLUMES, "80")}
     PAGES = {
-        "Main menu": ["Standard search", "Challenge search",
-                      "Rescue the drones", "Custom search", "Practice",
-                      "High scores", "Settings", "Help"],
-        "Custom search": ["Start the custom search", "Difficulty",
-                          "Seconds to play", "Markers", "Incoming pulses"],
-        "Practice": ["Target standing still", "Directions only",
-                     "Distance only", "Marker timing", "Dodging",
-                     "Moving target", LEARN, QUIZ, "Practice guide"],
-        "Help": [LEARN, "How to play", "Full help page", "About"],
+        DRILLS: [
+            "Target standing still", "Directions only", "Distance only",
+            "Marker timing", "Dodging", "Moving target", "Practice guide"],
+        "Help": [
+            LEARN, QUIZ, "How to play", HOW_EXTENDED,
+            "Full help page", "About"],
         "Game menu": ["Go on with the game", "Start this game again",
                       "Settings", "Help", "Leave the game"]}
     TEXTS = {
-        "How to play": HELP, "Practice guide": GUIDE,
-        "About": [f"{NAME}, version {VERSION}. A new game in the style of "
-                  "the LED handhelds of the late 1970s. It is not a copy of "
-                  "any of them, and is not connected with their makers. It "
-                  "is a game about listening, not a model of real sonar. The "
+        "How to play": handheld.HELP, HOW_EXTENDED: HELP,
+        "Practice guide": GUIDE,
+        "About": [f"{NAME}, version {VERSION}. It plays like Mattel "
+                  "Electronics Sub Chase of 1978, made again from its "
+                  "manual and a video, and has newer searches too. It is "
+                  "fan-made and is not connected with its makers. The "
                   "source code is at github.com/krperry/led-sub-chase."]}
     RECORDS = {
+        **handheld.RECORDS,
         "standard": "Standard search: {} points",
         "challenge": "Challenge search: {} points",
         "rescue": "Rescue: {} points"}
@@ -119,7 +136,7 @@ class App(Shell):
         super().__init__(panel=Water, **more)
 
     # ---- starting --------------------------------------------------------
-    def actions(self):
+    def newer_actions(self):
         c = self.chosen
 
         def practice(words, level="easy", pulses=False, **rules):
@@ -133,7 +150,7 @@ class App(Shell):
             "Rescue the drones": lambda: self.start(
                 Rules("easy", rescue=True), "Find the lost drones. ",
                 "rescue"),
-            "Start the custom search": lambda: self.start(Rules(
+            "Custom search": lambda: self.start(Rules(
                 c["Difficulty"], float(c["Seconds to play"]),
                 int(c["Markers"]), pulses=c["Incoming pulses"] == "on"),
                 "Custom search. "),
@@ -149,6 +166,7 @@ class App(Shell):
             "Moving target": practice("Moving target. "),
             "Start this game again": lambda: self.start(*self.restart)}
 
+    @newer
     def start(self, rules, words="", record="", seed=None):
         self.restart = (rules, words, record)
         self.record, self.later = record, []
@@ -158,11 +176,12 @@ class App(Shell):
             self.game.pulse_wait = 2.0
         self.begin(f"{words}Press Space to start.")
 
-    def try_out(self):
+    def try_newer(self):
         self.start(Rules(), seed=1)
         self.game.begin()
 
     # ---- keys ------------------------------------------------------------
+    @or_original
     def game_key(self, key):
         g = self.game
         ask = {pygame.K_s: self.score_text, pygame.K_a: self.markers_text,
@@ -196,6 +215,7 @@ class App(Shell):
             g.ping()
         self.show_events()
 
+    @or_original
     def game_key_up(self, key):
         if key in self.held:
             self.held.remove(key)
@@ -204,6 +224,7 @@ class App(Shell):
             self.game.drop()
         self.show_events()
 
+    @or_original
     def let_go(self):
         """A marker that was being aimed stays on the ship."""
         self.held = []
@@ -211,9 +232,11 @@ class App(Shell):
             self.game.held = self.game.tapped = self.game.aim = None
 
     # ---- time ------------------------------------------------------------
+    @or_original
     def busy(self):
         return self.game is not None and self.game.state in (LIVE, SHOW)
 
+    @or_original
     def advance(self, seconds):
         for item in list(self.later):
             item[0] -= seconds
@@ -224,6 +247,7 @@ class App(Shell):
         self.show_events()
 
     # ---- what happened ---------------------------------------------------
+    @or_original
     def show_events(self):
         for kind, *details in self.game.take_events() if self.game else ():
             getattr(self, "on_" + kind.replace(" ", "_"))(*details)
@@ -389,10 +413,12 @@ class App(Shell):
             return "No pulses near."
         return "Pulse: " + ". Pulse: ".join(map(self.way_text, places)) + "."
 
+    @or_original
     def go_on_text(self):
         return ("Press Enter for the menu." if self.game.state == OVER
                 else "Press Space to start.")
 
+    @or_original
     def score_line(self):
         g = self.game
         if g.rules.endless:
@@ -400,6 +426,7 @@ class App(Shell):
         line = f"{self.score_text()}   {self.markers_text()}"
         return line if g.rules.rescue else f"{line}   {self.hull_text()}"
 
+    @or_original
     def prompt(self):
         g = self.game
         if g.state == OVER:
@@ -410,6 +437,7 @@ class App(Shell):
             return "Arrows: aim   Let go of Space: drop"
         return "Get out of its way!" if g.noticed_pulses else ""
 
+    @or_original
     def what_to_do(self):
         g = self.game
         if g.state == OVER:
@@ -423,6 +451,7 @@ class App(Shell):
                 "the arrow keys.")
 
     # ---- the sound lessons -----------------------------------------------
+    @lessons
     def learn_items(self):
         """Every sound: its name, channel, maker, details and side."""
         items = [(f"Echo from the {name}", "sonar", "echo", (north,),
@@ -475,6 +504,7 @@ class App(Shell):
         return items
 
     # ---- picture ---------------------------------------------------------
+    @or_original
     def board_view(self):
         g = self.game
         contact = g.contact and (g.contact.bearing, g.contact.band,
@@ -484,6 +514,7 @@ class App(Shell):
                 g.passive_band, tuple(g.noticed_pulses), g.seen_target,
                 tuple((m.place, int(m.left * 15)) for m in g.sinking))
 
+    @or_original
     def draw_board(self, surface):
         self.panel.draw(surface, self.game)
 

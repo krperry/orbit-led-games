@@ -113,9 +113,20 @@ class Runner:
                 return True
         elif app.page == "game":
             app.open_game_menu(silent=True)
-        if self.folder == "led-football" or app.page != "How to play":
-            app.open_page("How to play")
+        page = self.manual_page()
+        if self.folder == "led-football" or app.page != page:
+            app.open_page(page)
         return True
+
+    def manual_page(self) -> str:
+        """How to play the type of game that is chosen."""
+        pages = [page for page in getattr(self.app, "TEXTS", ())
+                 if page.startswith("How to play")]
+        if len(pages) < 2:
+            return "How to play"
+        original = self.app.game_type == "original"
+        return next(page for page in pages
+                    if ("extended" in page) != original)
 
     # ---- speech ----------------------------------------------------------
     def speak(self, text: str, interrupt: bool = True) -> None:
@@ -183,12 +194,26 @@ class Runner:
             self.press(self.pg.K_ESCAPE, 0, True)
         else:
             code, action, mods = event
-            playing = app.page == "game"
+            playing = self.playing()
             for press in self.presses.event(code, action, playing, mods):
                 self.press(*press)
 
+    def playing(self):
+        """Which keys count now. False is a menu. See keys.py."""
+        app = self.app
+        if app.page != "game":
+            return False
+        original = getattr(app, "original", None)
+        if not original:
+            return self.keys.EXTENDED
+        return (self.keys.TWO if getattr(original, "two", False)
+                else self.keys.ORIGINAL)
+
     def holding(self) -> bool:
-        """In hockey and soccer Space also starts things, without a hold."""
+        """In hockey and soccer Space also starts things, without a hold.
+        So it does in the original golf."""
+        if self.playing() == self.keys.ORIGINAL:
+            return self.app.game.state == "power"
         return self.folder not in ("led-hockey", "led-soccer") or (
             self.app.game is not None and self.app.game.state == "meter")
 
@@ -215,6 +240,13 @@ class Runner:
                 app.key_up(key)
         elif app.page != "game" and self.jump(key, mods):
             pass
+        elif self.playing() == self.keys.TWO and key == self.pg.K_PERIOD \
+                and app.game.state in ("ready", "over"):
+            app.key(self.pg.K_RETURN)
+        elif self.fires(key, mods):
+            for each in (self.pg.K_SPACE, key):
+                app.key(each)
+            app.key_up(self.pg.K_SPACE)
         elif football:
             if key == self.pg.K_s and app.page == "game" and app.game \
                     and app.game.state == self.main.OVER:
@@ -225,6 +257,16 @@ class Runner:
         if down:
             self.set_speakers(app)       # the defaults may be back
             self.cut_off(before)
+
+    def fires(self, key: int, mods: int) -> bool:
+        """The original tank fires with Space and an arrow together. Here one
+        dot does it, because Space with a dot is a chord."""
+        return (self.folder == "led-tank-battle"
+                and self.playing() == self.keys.ORIGINAL
+                and bool(mods & self.pg.KMOD_SHIFT)
+                and key in (self.pg.K_UP, self.pg.K_DOWN, self.pg.K_LEFT,
+                            self.pg.K_RIGHT)
+                and self.app.game.state == "live")
 
     def jump(self, key: int, mods: int) -> bool:
         """In a menu, a letter goes to the next line that starts with it."""
