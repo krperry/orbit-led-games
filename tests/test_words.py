@@ -10,7 +10,7 @@ PC = re.compile(
     r"\b(Escape|Enter|Backspace|Shift|Ctrl|Control|Alt|Tab|Home and End|"
     r"Space bar|mouse|click|browser|web|Windows|NVDA|JAWS|F[23568]|"
     r"Delete|Page Up|Page Down|[Hh]old (Space|F)|controllers?|"
-    r"number (keys|pad)|"
+    r"number (keys|pad)|[Hh]old (the arrows|an arrow|it\b|\w+ Arrow)|arrow held|"
     r"screen readers?|sighted|keyboard|window|picture)\b")
 
 

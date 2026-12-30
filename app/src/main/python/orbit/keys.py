@@ -88,6 +88,8 @@ IN_PLAY = {
     "led-golf": {_CHORD + _dots("2345"): (pg.K_TAB, 0)},
     "led-chess": _NO_FILE, "led-checkers": _NO_FILE,
     "led-peg-jump": _JUMPS,
+    "led-basketball-advanced": _CORNERS, "led-soccer-advanced": _CORNERS,
+    "led-football-advanced": _CORNERS,
     # The shots are the dots that are no letter that asks.
     "led-tennis": {3003: (pg.K_z, 0), 3006: (pg.K_c, 0),
                    3004: (pg.K_x, 0), 3005: (pg.K_v, 0)}}
@@ -96,13 +98,19 @@ IN_PLAY = {
 # go, so here the first press starts it and the next one stops it. Of the keys
 # in one group, only one can be on: a press of another one ends it.
 _POWER, _SPEED, _GUARD = (pg.K_SPACE,), (pg.K_UP, pg.K_DOWN), (pg.K_x,)
+# The Speak has no long presses. What a PC player holds starts with one press
+# here, and ends with the next. An arrow of the same group takes over at once.
+_RUN = (pg.K_LEFT, pg.K_RIGHT, pg.K_UP, pg.K_DOWN,
+        *(key for key, _ in _CORNERS.values()))
 HOLDS = {
     "led-auto-race": (_SPEED,), "led-baseball": ((pg.K_RIGHT,),),
     "led-basketball": (_POWER,), "led-bowling": (_POWER,),
     "led-golf": (_POWER,), "led-sub-chase": (_POWER,),
     "led-hockey": (_POWER,), "led-soccer": (_POWER,),
-    "led-basketball-advanced": (_POWER,), "led-soccer-advanced": (_POWER,),
-    "led-pinball": (_POWER,), "led-lantern": (_POWER, (pg.K_f,)),
+    "led-basketball-advanced": (_POWER, _RUN),
+    "led-soccer-advanced": (_POWER, _RUN), "led-football-advanced": (_RUN,),
+    "led-pinball": (_POWER,), "led-lantern": (
+        _POWER, (pg.K_f,), (pg.K_LEFT, pg.K_RIGHT), (pg.K_UP, pg.K_DOWN)),
     "led-ski-slalom": (_SPEED,), "led-boxing": (_GUARD,),
     "led-fencing": (_GUARD,), "led-karate": (_GUARD,),
     "led-street-fighting": (_GUARD,)}
@@ -147,8 +155,11 @@ KEYS_OF_TWO_EXTENDED = {
     "led-tennis": {3003: (pg.K_a, 0), 3001: (pg.K_d, 0), 3002: (pg.K_f, 0),
                    3004: (pg.K_r, 0)},
     "led-basketball-advanced": _DEFENDER, "led-soccer-advanced": _DEFENDER,
-    "led-football-advanced": _DEFENDER}
-HOLDS_IN_ORIGINAL = {"led-pinball": (_POWER,), "led-golf": (_POWER,), "led-boxing": (_GUARD,)}
+    # There dot 2 is still the 1 that chooses a run.
+    "led-football-advanced": {code: key for code, key in _DEFENDER.items()
+                              if code not in (3002, 3005)}}
+HOLDS_IN_ORIGINAL = {"led-pinball": (_POWER,), "led-golf": (_POWER,),
+                     "led-boxing": (_GUARD,)}
 HOLDS_OF_TWO = ((pg.K_COMMA,), (pg.K_g,))        # each boxer has a block
 
 

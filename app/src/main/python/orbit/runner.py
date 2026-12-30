@@ -123,6 +123,11 @@ class Runner:
                 app_class, self.seat)
         elif self.folder == TABLE:
             app_class.PLACE = Path(self.code) / "games"
+        elif self.folder == "led-brick-bounce":
+            # The game has this itself: a press starts the paddle, and the
+            # next one stops it.
+            values, _ = app_class.OPTIONS["Paddle keys"]
+            app_class.OPTIONS["Paddle keys"] = values, "go until stopped"
         options = dict(speak=self.speak, reader=lambda: True)
         if not football:
             options["hush"] = self.hush
@@ -284,8 +289,10 @@ class Runner:
         if self.folder == "led-lantern":
             hold = self.main.HOLD.get(key)
             return game.state == "live" and hold in game.held
-        if key in self.keys.FAR_ARROWS and playing == self.keys.TWO_EXTENDED:
-            return key in app.now.held
+        if "advanced" in self.folder and key != pg.K_SPACE:     # running
+            return (key in app.now.held and game.moving
+                    and game.state != "meter"        # an arrow aims now
+                    and not getattr(game, "alone_shot", False))
         if self.folder == "led-boxing" and playing == self.keys.TWO:
             return game.boxers[key == pg.K_g].wants_block
         if key == pg.K_x:

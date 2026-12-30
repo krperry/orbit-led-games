@@ -142,21 +142,24 @@ In Baseball, Football and the extended games these are different:
 | Tennis | Dots 3 and 6 hit to the left and right, dot 4 is a power shot, and dot 5 is a lob. With two players, the far side runs with dots 3 and 1, and hits with dots 2 and 4 |
 | Wrestling | Dot 6 resists, dot 4 releases, and dot 3 is strong control |
 
-Space and the dots cannot tell a game when you let go of them. So a key that
-you hold in the Windows games works with two presses here: the first press
-starts it, and the next one stops it. In Bowling, Space starts the power, and
-Space again throws. It is the same for:
+No game needs a long press. What you hold in the Windows games works with two
+presses here: the first press starts it, and the next one stops it. In
+Bowling, Space starts the power, and Space again throws. It is the same for:
 
 - the power in Basketball, Bowling, Golf, Hockey and Soccer, and in the
   extended Basketball Advanced and Soccer Advanced
 - the shooter in Pinball
-- shooting, and F to turn to a target, in Lantern
+- shooting, turning, pushing, braking, and F to turn to a target, in Lantern;
+  dots 3 and 6 turn a little
+- running with the arrows in the extended games of Basketball Advanced,
+  Football Advanced and Soccer Advanced; dots 1, 4, 3 and 6 run to the corners
+- the paddle in Brick Bounce
 - aiming a marker in Sub Chase
 - faster and slower, with Up and Down Arrow, in Auto Race and Ski Slalom
 - running with Right Arrow in Baseball
 - a guard or a block, which may also end by itself
 
-The arrows that you walk with can still be held.
+In the other games, each press of an arrow is one step.
 
 A USB or Bluetooth keyboard works too, with the keys of the Windows games.
 There you hold keys as on Windows. Game controllers are not supported. Chess

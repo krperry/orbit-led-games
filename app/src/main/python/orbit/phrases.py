@@ -34,7 +34,19 @@ DIAGONAL = (                    # the originals with a team
     rf"or use {CORNERS}\.",
     "or use the dots at the corners of the cell: dot 1 is up and left, dot 4 "
     "up and right, dot 3 down and left, and dot 6 down and right.")
+RUN = [
+    (r"Hold the arrows to run\. Two arrows together run diagonally\.",
+     "Press an arrow to run, and press it again to stop. Another arrow turns "
+     "you at once. Dots 1, 4, 3 and 6 run to the corners: up left, up right, "
+     "down left and down right."),
+    (r"Hold the arrows to run to",
+     "Press an arrow to run, and again to stop. Run to"),
+    (r"Hold the arrows to run\.",
+     "Press an arrow to run, and press it again to stop. Another arrow turns "
+     "you at once. Dots 1, 4, 3 and 6 run to the corners: up left, up right, "
+     "down left and down right.")]
 SHOOT = [                       # the new games with a team
+    *RUN,
     (r"To shoot, hold Space\. Notes rise\. Let go at",
      "To shoot, press Space. Notes rise. Press Space again at"),
     (r"To shoot, hold Space\. Notes rise: the shot gets harder\. Let go at",
@@ -75,6 +87,7 @@ OWN = {
     "led-basketball-advanced": [DIAGONAL, *SHOOT],
     "led-soccer-advanced": [DIAGONAL, *SHOOT],
     "led-football-advanced": [
+        *RUN,
         (r"The other one is the safety, with W, A, S and D\.",
          "The other one is the safety, and runs with the dots: 1, 4, 3 and 6 "
          "are up, down, left and right. Press the dot again to stop.")],
@@ -86,12 +99,11 @@ OWN = {
         (r"or a click", ""),
         (r"and a click", "")],
     "led-checkers": [
-        *NO_FILE, 
+        *NO_FILE,
         (r": see the README\.", ".")],
     "led-chess": [*NO_FILE],
     "led-reversi": [
-        (r"\bperiod does it", "dots 4 6 do it"),
-],
+        (r"\bperiod does it", "dots 4 6 do it")],
     "led-memory-match": [
         (r" The word is in the picture too\.", "")],
     "led-darts": [
@@ -99,8 +111,7 @@ OWN = {
          r"where it stops is your score\. A short press works too: then the "
          r"light runs for one second\.",
          "Press Space. The light runs for one second, and where it stops is "
-         "your score. With Select you can also hold it, and release it when "
-         "you like."),
+         "your score."),
         (r"Hold Space(,)? and let go", "Press Space")],
     "led-lantern": [
         (r"The Space bar shoots straight ahead\. Hold it to go on shooting\.",
@@ -111,6 +122,17 @@ OWN = {
          "to stop that."),
         (r"\b([Hh])old F\b", lambda m: "Press F" if m[1] == "H"
          else "press F"),
+        (r"Left and Right Arrow turn you\. Up Arrow pushes you the way you "
+         r"face, and you keep drifting\. Down Arrow brakes\.",
+         "Left and Right Arrow turn you until you press the same arrow again. "
+         "Dots 3 and 6 turn you a little to the left and right. Up Arrow "
+         "pushes you the way you face, and Up Arrow again stops the push, but "
+         "you keep drifting. Down Arrow brakes, until you press it again."),
+        (r"Short taps turn you a little\.",
+         "Dots 3 and 6 turn you a little."),
+        (r"hold Up Arrow to fly to them", "press Up Arrow to fly to them"),
+        (r"hold Up Arrow to push away",
+         "press Up Arrow to push away, and again to stop"),
         (r"A game controller works too\..*", ""),
         (r"If you play by sight,.*", "")],
     "led-maze": [
@@ -214,6 +236,7 @@ OWN = {
         (r"F1 or H tells", "F1 tells"),
         (r"Enter is the SCORE key of the handheld\. ", "")],
     "led-basketball": [
+        (r"Hold an arrow to keep moving\.", "Each press is one step."),
         (r"In mono, count the ticks\.", "Without headphones, count the "
          "ticks: low ones before it mean left, and high ones after it mean "
          "right.")],
@@ -324,8 +347,8 @@ ALL = [
     (r"(?<=, )Dot 7|(?<=or )Dot 7|(?<=and )Dot 7", "dot 7"),
     (r"\b[Tt]he Space bar\b", "Space"), (r"\bSpace bar\b", "Space"),
     (r"\bEnter\b", "Select"),
+    (r" With an arrow held, it goes that way instead\.", ""),
     # What a PC player holds is on after one press, and off after the next.
-    # Only an arrow that you walk with is held here too.
     *((rf"\b{old} (Space|dot \d)\b", rf"{new} \1") for old, new in (
         ("Hold", "Press"), ("hold", "press"))),
     (r"\bLet go of Space\b", "Press Space again"),

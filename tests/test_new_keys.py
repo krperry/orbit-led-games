@@ -2,8 +2,8 @@
 import unittest
 
 import helper  # noqa: F401
-from play import (DELETE, DOWN, END, HOME, LEAVE, PAGE_DOWN, PAGE_UP, RIGHT,
-                  SELECT, SPACE, TAB, Player, cell)
+from play import (DELETE, DOWN, END, HOME, LEAVE, LEFT, PAGE_DOWN, PAGE_UP,
+                  RIGHT, SELECT, SPACE, TAB, UP, Player, cell)
 
 
 def play(folder, line="", kind="extended", **options):
@@ -131,6 +131,10 @@ class KeyTest(unittest.TestCase):
                 player.wait(0.5)
                 import pygame
                 now = player.app.now
+                if "football" in folder:
+                    player.press(cell("1"))
+                player.press(SPACE)
+                self.assertEqual("live", now.game.state)
                 player.press(3001)
                 self.assertIn(pygame.K_w, now.held)
                 player.press(3003)       # another way, instead of the first
@@ -151,17 +155,90 @@ class KeyTest(unittest.TestCase):
                 [keys.translate(code, folder, player.run.playing())[0]
                  for code in codes])
 
-    def test_an_arrow_can_be_held(self):
+    def test_one_press_runs_and_the_next_one_stops(self):
+        for folder, code, back in (
+                ("led-basketball-advanced", LEFT, RIGHT),
+                ("led-soccer-advanced", RIGHT, LEFT),
+                ("led-football-advanced", RIGHT, LEFT)):
+            with self.subTest(folder):
+                player = play(folder)
+                now = player.app.now
+                if "football" in folder:
+                    player.press(cell("1"))
+                    player.press(SPACE)
+                else:
+                    player.press(SPACE)
+                self.assertEqual("live", now.game.state)
+                player.press(code)
+                self.assertEqual(1, len(now.held))
+                player.press(back)       # turns round at once
+                self.assertEqual(1, len(now.held))
+                player.press(3001)       # and to a corner
+                self.assertEqual([(-1, 1)], list(now.held.values()))
+                player.press(3001)
+                self.assertEqual({}, now.held)
+
+    def test_running_ends_with_the_play(self):
         player = play("led-soccer-advanced")
-        player.wait(0.5)
-        player.run.handle((RIGHT, 0, 0))
-        player.run.handle((DOWN, 0, 0))
-        player.wait(0.1)
-        self.assertEqual(2, len(player.app.now.held))
-        player.run.handle((RIGHT, 1, 0))
-        player.run.handle((DOWN, 1, 0))
-        player.wait(0.1)
-        self.assertEqual(0, len(player.app.now.held))
+        now = player.app.now
+        player.press(SPACE)
+        player.press(RIGHT)
+        self.assertEqual(1, len(now.held))
+        now.game.state = "ready"
+        player.wait(0.05)
+        self.assertEqual({}, now.held)
+
+    def test_an_arrow_aims_while_the_notes_rise(self):
+        player = play("led-soccer-advanced")
+        game = player.app.now.game
+        player.press(SPACE)
+        player.press(SPACE)
+        self.assertEqual("meter", game.state)
+        before = game.aim
+        player.press(UP)
+        self.assertEqual({}, player.app.now.held)
+        player.wait(0.05)
+        self.assertEqual(min(2, before + 1), game.aim)
+
+    def test_lantern_turns_and_pushes_until_the_next_press(self):
+        player = Player("led-lantern")
+        player.start()
+        game = player.app.game
+        for _ in range(100):
+            if game.state == "live":
+                break
+            player.press(SPACE)
+            player.wait(0.5)
+        game.held.clear()
+        player.run.presses.forget()
+        for code, action in ((RIGHT, "right"), (UP, "thrust"),
+                             (DOWN, "brake")):
+            player.press(code)
+            player.wait(0.2)
+            self.assertEqual(1, len(game.held), action)
+            player.press(code)
+            self.assertEqual(0, len(game.held), action)
+        player.press(LEFT)
+        player.press(RIGHT)              # instead of the first
+        self.assertEqual(1, len(game.held))
+        player.press(RIGHT)
+        player.wait(0.2)
+        heading = game.heading
+        player.press(3006)               # a small turn
+        player.wait(0.3)
+        self.assertEqual(0, len(game.held))
+        self.assertTrue(0 < game.heading - heading < 0.6)
+
+    def test_the_paddle_goes_until_the_next_press(self):
+        for kind in ("original", "extended"):
+            with self.subTest(kind):
+                player = play("led-brick-bounce", kind=kind)
+                game = player.app.now.game
+                player.press(RIGHT)
+                self.assertTrue(game.slides)
+                self.assertEqual(1, game.way)
+                player.press(RIGHT)
+                self.assertEqual(0, game.way)
 
     def test_leaving_play(self):
         player = play("led-solitaire")
