@@ -16,6 +16,8 @@ from typing import Any, Callable
 
 import pygame
 
+import gamepad
+import gamepad_keys
 import sounds
 import waves
 from panel import HEIGHT, WIDTH, Panel
@@ -27,6 +29,7 @@ DATA = Path(os.environ.get("APPDATA", Path.home()))
 ON_OFF = ("on", "off")
 VOLUMES = ("100", "80", "60", "40", "20", "off")
 INDICATORS = "Sounds for blind players"
+GAME_SOUNDS = "Game sounds"
 RESTORE = "Restore the default settings"
 REPLAY = "Play the opening announcement"
 TRY_SOUND = "Try the sound device again"
@@ -36,6 +39,7 @@ LEARN, QUIZ = "Learn the sounds", "Sound quiz"
 # Choices that every game has: the values, then the one it starts on.
 COMMON = {
     INDICATORS: (ON_OFF, "on"),
+    GAME_SOUNDS: (ON_OFF, "on"),
     "Announcements": (("full", "short", "off"), "full"),
     "Opening announcement": (ON_OFF, "on"),
     "Speakers": (("stereo", "mono"), "stereo"),
@@ -119,7 +123,7 @@ class Shell:
     PAGES: dict[str, list[str]] = {}
     TEXTS: dict[str, list[str]] = {}     # pages of reading
     CHANNELS: dict[str, str] = {}        # sound channel: its volume option
-    ALWAYS = ("arcade",)                 # channels sighted players hear too
+    ALWAYS = ("arcade",)                 # the game sounds; see play()
     RECORDS: dict[str, str] = {}         # high score name: how to say it
     HINT = ""                            # the keys, under the picture
     game: Any = None
@@ -155,7 +159,8 @@ class Shell:
         self.options = {**self.OPTIONS, **COMMON}
         self.pages = {
             **self.PAGES,
-            "Settings": [INDICATORS, "Announcements", "Speakers", "Volumes",
+            "Settings": [INDICATORS, GAME_SOUNDS, "Announcements", "Speakers",
+                         "Volumes",
                          *self.PAGES.get("Settings", []), "Display",
                          "Opening announcement", REPLAY, TRY_SOUND, RESTORE],
             "Volumes": ["Master volume", *self.VOLUME_LINES, "Menu volume",
@@ -404,9 +409,11 @@ class Shell:
              reach: int = 3, loops: int = 0) -> None:
         """Play now, in place of whatever this group was playing.
 
-        Nothing is ever queued, so a sound cannot come late.
+        Nothing is ever queued, so a sound cannot come late. Game sounds and
+        sounds for blind players each have a switch of their own.
         """
-        if group not in self.ALWAYS and not self.indicators:
+        if not self.is_on(GAME_SOUNDS if group in self.ALWAYS
+                          else INDICATORS):
             return
         sound = self.sound(name, *details, side=side, reach=reach)
         self.channels[group].play(sound, loops)
@@ -884,6 +891,7 @@ def self_test(app_class: type[Shell], path: str) -> bool:
     check("announcement", lambda: pygame.mixer.Sound(
         str(ASSETS / "welcome.wav")).get_length())
     check("sound device", lambda: pygame.mixer.get_init() or 1 / 0)
+    check("game controllers", lambda: gamepad.READY or 1 / 0)
     try:
         import accessible_output2
         from accessible_output2 import outputs
@@ -904,4 +912,5 @@ def self_test(app_class: type[Shell], path: str) -> bool:
 def main(app_class: type[Shell]) -> None:
     if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
         sys.exit(self_test(app_class, sys.argv[2]))
+    gamepad.install(gamepad_keys.folder_of(app_class.NAME))
     app_class().run()

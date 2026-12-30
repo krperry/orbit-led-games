@@ -13,6 +13,8 @@ from orbit import runner  # noqa: E402
 DOTS = tuple(range(3001, 3007))
 LEFT, RIGHT, UP, DOWN, SELECT = 3014, 3015, 3016, 3017, 3018
 SPACE, DOT7, LEAVE = 3009, 3007, 3445
+DELETE, TAB, HOME, END, PAGE_UP, PAGE_DOWN = SPECIAL = [
+    3417, 3422, 3397, 3432, 3398, 3440]
 
 
 def cell(letter: str) -> int:
@@ -34,6 +36,7 @@ class Host:
     def stereo(self): return self.wide
     def busy(self, number): return False
     def stop(self, number): pass
+    def bank(self, folder): self.folder = folder
     def volume(self, number, left, right): pass
     def playFile(self, number, volume): self.played.append("welcome")
 
@@ -49,13 +52,18 @@ class Player:
         self.data = data or tempfile.mkdtemp()
         self.run = runner.start(
             self.host, folder, str(PYTHON), self.data, False)
-        self.app = self.run.app
+        self.run.app.rng = random.Random(seed)   # the same game each time
         self.wait(1.5)
+
+    @property
+    def app(self):
+        """The app that has the keys: at Card Table, that of the game."""
+        return (self.run.guest or self.run).app
 
     def wait(self, seconds, step=0.01):
         for _ in range(max(1, round(seconds / step))):
             self.run.step(step)
-            self.run.pg.flush()
+            self.run.flush()
 
     def press(self, code, hold=0.05):
         self.run.handle((code, 0, 0))
@@ -89,12 +97,13 @@ class Player:
 
     def wander(self, steps):
         """Press keys at random, in the menus and in the games."""
-        pick, letters = self.random, LETTERS[self.run.folder]
+        pick = self.random
         for _ in range(steps):
+            letters = LETTERS[(self.run.guest or self.run).folder]
             if self.app.page == "game":
                 code = pick.choice(
                     [LEFT, RIGHT, UP, DOWN, SPACE, SPACE, SELECT, *DOTS]
-                    + [cell(x) for x in letters])
+                    + [cell(x) for x in letters] + SPECIAL)
                 if pick.random() < 0.004:
                     code = LEAVE
                 self.press(code, pick.choice((0.03, 0.1, 0.3, 1.0)))
@@ -102,7 +111,8 @@ class Player:
             else:
                 self.press(pick.choice(
                     [DOWN, DOWN, UP, SELECT, SELECT, SELECT, LEFT, SPACE]
-                    + [LEAVE] * (self.app.page != "Main menu")))
+                    + [LEAVE] * (self.app.page != "Main menu"
+                                 or bool(self.run.guest))))
                 self.wait(0.1)
-            if not self.app.running:
-                self.app.running = True
+            if not self.run.app.running:
+                self.run.app.running = True

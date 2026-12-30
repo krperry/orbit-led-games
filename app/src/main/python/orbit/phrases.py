@@ -29,9 +29,133 @@ SPEED = [                       # auto race and ski slalom
     (r"\bHold Up Arrow", "Press Up Arrow"),
     (r"\bhold Up Arrow", "press Up Arrow")]
 
+CORNERS = "Home, End, Page Up and Page Down"
+DIAGONAL = (                    # the originals with a team
+    rf"or use {CORNERS}\.",
+    "or use the dots at the corners of the cell: dot 1 is up and left, dot 4 "
+    "up and right, dot 3 down and left, and dot 6 down and right.")
+SHOOT = [                       # the new games with a team
+    (r"To shoot, hold Space\. Notes rise\. Let go at",
+     "To shoot, press Space. Notes rise. Press Space again at"),
+    (r"To shoot, hold Space\. Notes rise: the shot gets harder\. Let go at",
+     "To shoot, press Space. Notes rise: the shot gets harder. Press Space "
+     "again at"),
+    (r"While you hold it, Up", "While the notes rise, Up"),
+    (r"The other one defends with W, A, S and D, reaches with F, and takes "
+     r"another defender with Q\.",
+     "The other one defends with the dots: 1, 4, 3 and 6 run up, down, left "
+     "and right until you press the dot again, dot 2 reaches for the ball, "
+     "and dot 5 takes another defender.")]
+NO_FILE = [(r"X saves the game as a P[GD]N file, which other (chess )?"
+            r"programs can read\.", "")]
+
+# Told on the pages of help, after their first part. The name of a page, or ""
+# for every page that is about a kind of game.
+NUMBERS = ("Numbers are computer braille here, low in the cell and without a "
+           "number sign: 1 is dot 2, 2 is dots 2 3, and 0 is dots 3 5 6.")
+NOTES = {
+    **{folder: {"": NUMBERS} for folder in (
+        "led-backgammon", "led-blackjack", "led-bridge", "led-checkers",
+        "led-chess", "led-darts", "led-merlin", "led-peg-jump", "led-poker",
+        "led-reversi", "led-solitaire", "led-spades")},
+    "led-cribbage": {"The original cribbage": NUMBERS,
+                     "Count the hand": NUMBERS},
+    "led-gin-rummy": {"The original gin rummy": NUMBERS,
+                      "Find the melds": NUMBERS},
+    "led-go-fish": {"Who asked?": NUMBERS},
+    "led-war": {"Which card is higher?": NUMBERS},
+    "led-pinball": {"The original game": NUMBERS},
+    "led-basketball-advanced": {"The original game": NUMBERS},
+    "led-football-advanced": {"The new games": NUMBERS},
+}
+
 
 # For one game only. These come first.
 OWN = {
+    "led-basketball-advanced": [DIAGONAL, *SHOOT],
+    "led-soccer-advanced": [DIAGONAL, *SHOOT],
+    "led-football-advanced": [
+        (r"The other one is the safety, with W, A, S and D\.",
+         "The other one is the safety, and runs with the dots: 1, 4, 3 and 6 "
+         "are up, down, left and right. Press the dot again to stop.")],
+    "led-backgammon": [
+        (r"Press Home again", "Press Space with dots 1 3 again"),
+        (r"\bHome\b(?=,? (twice|pressed twice|again|starts))",
+         "Space with dots 1 3")],
+    "led-brick-bounce": [
+        (r"or a click", ""),
+        (r"and a click", "")],
+    "led-checkers": [
+        *NO_FILE, 
+        (r": see the README\.", ".")],
+    "led-chess": [*NO_FILE],
+    "led-reversi": [
+        (r"\bperiod does it", "dots 4 6 do it"),
+],
+    "led-memory-match": [
+        (r" The word is in the picture too\.", "")],
+    "led-darts": [
+        (r"Hold Space for a second or two, and let go\. The light runs, and "
+         r"where it stops is your score\. A short press works too: then the "
+         r"light runs for one second\.",
+         "Press Space. The light runs for one second, and where it stops is "
+         "your score. With Select you can also hold it, and release it when "
+         "you like."),
+        (r"Hold Space(,)? and let go", "Press Space")],
+    "led-lantern": [
+        (r"The Space bar shoots straight ahead\. Hold it to go on shooting\.",
+         "Space shoots straight ahead, again and again. Press it once more "
+         "to stop."),
+        (r"Hold F to turn toward the nearest target by itself\.",
+         "Press F to turn toward the nearest target by itself, and F again "
+         "to stop that."),
+        (r"\b([Hh])old F\b", lambda m: "Press F" if m[1] == "H"
+         else "press F"),
+        (r"A game controller works too\..*", ""),
+        (r"If you play by sight,.*", "")],
+    "led-maze": [
+        (r", by ear and in the picture\.", "."),
+        (r"\bHome, pressed twice,", "Space with dots 1 3, pressed twice,"),
+        (r"Press Home again", "Press Space with dots 1 3 again")],
+    "led-merlin": [
+        (r"Minus or T\b", "T"),
+],
+    "led-peg-jump": [
+        (r"Home, Page Up, End and Page Down jump across the corners\.",
+         "To jump across the corners, hold Space with the dot at that corner "
+         "of the cell: dot 1 is up and left, dot 4 up and right, dot 3 down "
+         "and left, and dot 6 down and right."),
+        (r"with Home, Page Up, End and Page Down,",
+         "with Space and dot 1, 4, 3 or 6,")],
+    "led-pinball": [
+        (r"Hold Space and let go: the longer you hold it, the harder",
+         "Press Space, and press it again to shoot: the longer you wait, the "
+         "harder"),
+        (r"Hold Space and let go to shoot:",
+         "Press Space, and press it again to shoot:"),
+        (r"Hold Space, and let go to shoot\.",
+         "Press Space, and press it again to shoot."),
+        (r"Let go to shoot", "Press Space to shoot"),
+        (r"^hold the key$", "press twice"),
+],
+    "led-tennis": [
+        (r"Far side: serve with F\.", "Far side: serve with dot 2."),
+        (r" The same place is marked in the picture\.", ""),
+        (r"The far side has A, X and D\.",
+         "The far side has dots 3, 2 and 1 for left, middle and right."),
+        (r"Z hits two lanes to the left, and C two lanes to the right\. X is "
+         r"a power shot: (.*?) V is a lob:",
+         r"Dot 3 hits two lanes to the left, and dot 6 two lanes to the "
+         r"right. Dot 4 is a power shot: \1 Dot 5 is a lob:"),
+        (r"The far side runs with A and D, and hits with F and R\.",
+         "The far side runs with dots 3 and 1, hits straight with dot 2, and "
+         "away with dot 4.")],
+    "led-card-table": [
+        (r"The game opens in a window of its own and has its own menu\.",
+         "The game has its own menu."),
+        (r"The window goes away, and the game waits\.", "The game waits."),
+        (r"sounds, speech, volumes and the picture\.",
+         "sounds, speech and volumes.")],
     "led-boxing": [
         (r"the arrows, Period to punch and Comma to block\. Player 2 uses W, "
          r"A, S and D, F to punch and G to block,",
@@ -75,9 +199,11 @@ OWN = {
         (r"F1 or H tells you what to do now\. Press it again for the full "
          r"help in your web browser\.",
          "H tells you what to do now. Press it again for all the help."),
-        (r"Settings, in the main menu, has four choices\.",
-         "Settings, in the main menu, has two choices."),
-        (r"The opening announcement can be on or off\. So can .*", "")],
+        (r"Settings, in the main menu, has five choices\.",
+         "Settings, in the main menu, has three choices."),
+        (r"The opening announcement can be on or off\. So can .*?"
+         r"(?=Game sounds are)", ""),
+        (r"They can be off too\. Turning one .*", "They can be off.")],
     "led-baseball": [
         (r"Hold R, or Right Arrow, until your runners stop\.",
          "Press Right Arrow, and your runners go on until they are done."),
@@ -177,6 +303,14 @@ OWN = {
         (r"\bF6\b", "Space with P"), (r"\bF8\b", "Space with G")]}
 # For every game.
 ALL = [
+    (r"The number keys", "The numbers"), (r"the number keys", "the numbers"),
+    (r"\bPage Up and Page Down\b", "Space with dots 2 3 and Space with dots "
+     "5 6"),
+    (r"\bPage Down and Page Up\b", "Space with dots 5 6 and Space with dots "
+     "2 3"),
+    (r"\bDelete\b", "Space with D"), (r"\bTab\b", "Space with T"),
+    (r"\bsit at one keyboard\b", "play on one Speak"),
+    (r", and see them in the picture\.", "."),
     # The setting is not in the menu here.
     (r"\s*(The handheld made no sounds, so )?Sounds for blind players, in "
      r"Settings, turns .*? off\.( Then only .*? left\.)?", ""),
@@ -201,6 +335,7 @@ ALL = [
 
 class Phrases:
     def __init__(self, folder: str):
+        self.notes = NOTES.get(folder, {})
         self.rules = [(re.compile(old, re.S), new)
                       for old, new in OWN.get(folder, []) + ALL]
 
@@ -208,3 +343,11 @@ class Phrases:
         for old, new in self.rules:
             text = old.sub(new, text)
         return text.strip()
+
+    def add_notes(self, pages: dict) -> None:
+        """What a player of the Speak must know, on the pages of help."""
+        for page, note in self.notes.items():
+            for name in [page] if page else [
+                    name for name in pages if name != "About"]:
+                if note not in pages[name]:
+                    pages[name].insert(1, note)

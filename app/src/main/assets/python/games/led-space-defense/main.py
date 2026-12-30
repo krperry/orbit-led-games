@@ -56,14 +56,15 @@ GUIDE = [
 
 class App(OriginalFirst, Shell):
     NAME = "LED Space Defense"
-    VERSION = "1.2.0"                    # keep the same as pyproject.toml
+    VERSION = "1.4.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "thing0": "Approach volume", "thing1": "Approach volume",
         "thing2": "Approach volume", "thing3": "Approach volume",
         "alarm": "Warning volume", "you": "Interceptor volume",
         "pulse": "Interceptor volume", "shield": "Interceptor volume",
-        "arcade": "Result volume", "bonus": "Bonus volume"}
-    ALWAYS = ("arcade",)       # what the original sounds like
+        "arcade": "Result volume", "bonus": "Bonus volume",
+        "cue": "Bonus volume"}
+    ALWAYS = ("arcade", "bonus")   # the game sounds
     VOLUME_LINES = ("Approach volume", "Warning volume",
                     "Interceptor volume", "Result volume", "Bonus volume")
     HANDHELD = handheld.Handheld
@@ -230,7 +231,7 @@ class App(OriginalFirst, Shell):
         self.play_at("you", "edge", sector)
 
     def on_lined_up(self, sector):
-        self.play_at("bonus", "lined_up", sector)
+        self.play_at("cue", "lined_up", sector)
 
     def on_pulse(self, sector):
         self.play_at("pulse", "beam", sector, sector)
@@ -403,7 +404,7 @@ class App(OriginalFirst, Shell):
              (METEOR, 2, True), at(2)),
             ("A drone drifts from left to middle", "thing1", "drifted",
              (1, 2), at(2)),
-            ("A hazard in reach is above you", "bonus", "lined_up", (),
+            ("A hazard in reach is above you", "cue", "lined_up", (),
              at(2)),
             ("Warning: a hit is near, on the right", "alarm", "warning",
              (3,), at(3)),

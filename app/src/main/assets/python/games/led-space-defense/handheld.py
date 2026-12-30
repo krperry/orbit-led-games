@@ -106,7 +106,7 @@ class Handheld(Base):
         self.app.message = f"A hit! {plural(ROWS - 1 - row, 'point')}."
 
     def on_went_by(self, lane):
-        self.across("bonus", "flies_by", lane)
+        self.across("cue", "flies_by", lane)
 
     def on_game_over(self, saved):
         g, app = self.game, self.app
@@ -176,7 +176,7 @@ class Handheld(Base):
             ("The next missile is ready", "pulse", "missile_ready", (), 0),
             ("There is no missile yet", "pulse", "no_missile", (), 0),
             ("No lane on that side", "you", "no_way", (), 0),
-            ("An attacker flies by on the right", "bonus", "flies_by",
+            ("An attacker flies by on the right", "cue", "flies_by",
              (LANES - 1,), at(LANES - 1)),
             ("All clear", "arcade", "all_clear", (), 0),
             ("Your ship is hit", "arcade", "taps", (), 0)]

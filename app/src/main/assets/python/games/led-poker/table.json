@@ -1,0 +1,24 @@
+{
+ "name": "LED Poker",
+ "version": "1.0.0",
+ "types": {
+  "original": [
+   "The original game"
+  ],
+  "extended": [
+   "Five-card draw",
+   "Seven-card stud",
+   "Texas hold'em"
+  ]
+ },
+ "practice": [
+  "Which hand wins",
+  "Name the hand"
+ ],
+ "records": {
+  "original": "The original: {} won",
+  "draw": "Five-card draw: {} tokens",
+  "stud": "Seven-card stud: {} tokens",
+  "holdem": "Texas hold'em: {} tokens"
+ }
+}

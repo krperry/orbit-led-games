@@ -12,13 +12,27 @@ import kotlin.concurrent.thread
 private const val BLOCK = 240 // frames: 5 thousandths of a second
 
 /** Plays a game's sounds, and its opening announcement. */
-class Player(private val context: Context, private val folder: String) {
-    val mixer = Mixer(context.assets.open("sounds/$folder.bin").use(::unpackSamples))
+class Player(private val context: Context, private val first: String) {
+    private val firstBank = samplesOf(first)
+    val mixer = Mixer(firstBank)
+
+    @Volatile
+    private var folder = first
     private var announcement: MediaPlayer? = null
 
     @Volatile
     private var running = false
     private var audio: Thread? = null
+
+    private fun samplesOf(folder: String) =
+        context.assets.open("sounds/$folder.bin").use(::unpackSamples)
+
+    /** Card Table goes to one of its games, or back. Each has its own sounds. */
+    fun bank(folder: String) {
+        if (folder == this.folder) return
+        mixer.samples = if (folder == first) firstBank else samplesOf(folder)
+        this.folder = folder
+    }
 
     fun start() {
         if (running) return

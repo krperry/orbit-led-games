@@ -72,7 +72,7 @@ def time_words(seconds: float) -> str:
 
 class App(OriginalFirst, Shell):
     NAME = "LED Ski Slalom"
-    VERSION = "1.2.0"                    # keep the same as pyproject.toml
+    VERSION = "1.4.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "motor": "Wind volume",
         "steer": "Turning volume",

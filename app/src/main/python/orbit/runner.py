@@ -5,21 +5,46 @@ in stubs/ in place of pygame, takes away the menu lines that are about a
 picture, and runs its clock.
 """
 import importlib
+import importlib.util
 import os
 import queue
 import sys
 import time
+import traceback
+import types
 from pathlib import Path
 
+from orbit import seats
+
+sys.modules.setdefault(                  # seat.py of Card Table names it, and
+    "multiprocessing.connection",        # never uses it here
+    types.SimpleNamespace(Client=None, Listener=None))
 collecting = False             # tools/update_games.py sets this
 # Lines about a picture, or that the app decides for itself.
 HIDDEN = ("Sounds for blind players", "Display", "Full help page",
           "Try the sound device again", "Opening announcement", "Speakers",
-          "Full screen")
+          "Full screen", "Game controller")
 # Functions in the games' sounds.py that do not return a sound.
 NOT_SOUNDS = ("note", "is_curving", "ball_pan", "runner_pan", "runner_note",
               "defender_pitch", "to_pcm", "zone")
+TABLE = "led-card-table"
+SITTING = 0.7                  # seconds for the table to say which game
 STEP = 0.004                   # seconds to wait for a key
+
+
+def modules_of(code: str) -> dict:
+    """The modules that belong to one game: its own, and the stubs."""
+    return {name: module for name, module in list(sys.modules.items())
+            if (getattr(module, "__file__", None) or "").startswith(code)
+            or name == "orbit.keys"}
+
+
+def load(name: str, file: Path):
+    """Import one file that is not found by its name alone."""
+    spec = importlib.util.spec_from_file_location(name, file)
+    sys.modules[name] = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sys.modules[name])
+    return sys.modules[name]
 
 
 def import_game(folder: str, code: str):
@@ -30,30 +55,39 @@ def import_game(folder: str, code: str):
     stubs, games = str(Path(code) / "stubs"), Path(code) / "games"
     sys.path[:] = [stubs, str(games / folder), *(
         path for path in sys.path if not path.startswith(code))]
-    for name, module in list(sys.modules.items()):
-        where = getattr(module, "__file__", None) or ""
-        if where.startswith(code) or name in (
-                "orbit.keys",):
-            del sys.modules[name]
+    for name in modules_of(code):
+        del sys.modules[name]
     importlib.invalidate_caches()
+    own = games / folder / "picture.py"
+    if own.is_file():                    # it has words that are spoken
+        load("picture", own)
     waves = importlib.import_module("waves")
     if not collecting:
         waves.open_sounds(games / folder / "sounds.json")
     waves.wanted = set() if collecting else None
     sounds = importlib.import_module("sounds")
     for name in list(vars(sounds)):
-        if name in waves.made or (waves.wanted is not None and callable(
-                getattr(sounds, name)) and name not in NOT_SOUNDS):
+        if name in waves.made or name in waves.ROWS or (waves.wanted is not None and callable(
+                getattr(sounds, name)) and is_sound(folder, name)):
             setattr(sounds, name, getattr(waves, name))
     if hasattr(sounds, "to_pcm"):
         sounds.to_pcm = waves.to_pcm
     return importlib.import_module("main")
 
 
+def is_sound(folder: str, name: str) -> bool:
+    return name not in NOT_SOUNDS or (folder, name) == ("led-merlin", "note")
+
+
 class Runner:
+    """One game. With a seat, it is a game that Card Table started."""
+
     def __init__(self, host, folder: str, code: str, data: str,
-                 announce: bool):
+                 announce: bool, seat=None):
         os.environ["APPDATA"] = data
+        self.code, self.data, self.seat = code, data, seat
+        self.guest: Runner | None = None     # the game at the table that runs
+        self.sitting = SITTING
         self.host, self.folder = host, folder
         self.events: queue.SimpleQueue = queue.SimpleQueue()
         self.active = True
@@ -70,19 +104,29 @@ class Runner:
             folder)
         sys.modules["webbrowser"].open = self.show_manual
         self.app = self.make_app(announce)
+        self.modules, self.path = modules_of(code), list(sys.path)
 
     # ---- making the game fit ---------------------------------------------
     def make_app(self, announce: bool):
         main = self.main
         football = self.folder == "led-football"
-        texts = [main.HELP, main.ABOUT] if football else list(
-            getattr(main, "TEXTS", getattr(main.App, "TEXTS", {})).values())
-        for parts in texts:
+        app_class = main.App
+        pages = {"": main.HELP, "About": main.ABOUT} if football else getattr(
+            main, "TEXTS", getattr(main.App, "TEXTS", {}))
+        texts = {id(parts): parts for parts in pages.values()}
+        for parts in texts.values():     # some pages share one list
             parts[:] = [text for text in map(self.phrases, parts) if text]
+        self.phrases.add_notes(pages)
+        if self.seat:
+            app_class = seats.seated(
+                load("seat", Path(self.code) / "games" / TABLE / "seat.py"),
+                app_class, self.seat)
+        elif self.folder == TABLE:
+            app_class.PLACE = Path(self.code) / "games"
         options = dict(speak=self.speak, reader=lambda: True)
         if not football:
             options["hush"] = self.hush
-        app = main.App(**options)
+        app = app_class(**options)
         pages = getattr(app, "pages", None) or main.PAGES
         for lines in pages.values():
             if isinstance(lines, list):
@@ -93,7 +137,7 @@ class Runner:
             app.chosen["Sounds for blind players"] = "on"
         app.welcoming = announce
         app.pending.clear()
-        if not announce:
+        if not announce and not getattr(app, "first", 0):
             app.greet(1.0)
         self.wide = bool(self.host.stereo())
         self.set_speakers(app)
@@ -114,12 +158,22 @@ class Runner:
         elif app.page == "game":
             app.open_game_menu(silent=True)
         page = self.manual_page()
-        if self.folder == "led-football" or app.page != page:
+        if page and (self.folder == "led-football" or app.page != page):
             app.open_page(page)
         return True
 
     def manual_page(self) -> str:
         """How to play the type of game that is chosen."""
+        app = self.app
+        if self.folder == TABLE:
+            return "How to use the table"
+        if hasattr(app, "PLAYS"):        # each kind of game has its page
+            lines = app.GAMES[app.game_type]
+            line = app.line if app.game else app.chosen.get(
+                sys.modules["gamemenu"].game_line(app.game_type, app.GAMES),
+                lines[0])
+            topic = app.PLAYS[line][0].TOPIC
+            return topic if topic in app.TEXTS else next(iter(app.TEXTS))
         pages = [page for page in getattr(self.app, "TEXTS", ())
                  if page.startswith("How to play")]
         if len(pages) < 2:
@@ -175,6 +229,13 @@ class Runner:
 
     def handle(self, event) -> None:
         app = self.app
+        if self.guest:
+            self.active = event != "pause" and (
+                self.active or event == "resume")
+            self.guest.handle(event)
+            if event == "close":
+                app.running = False
+            return
         if event == "close":
             app.running = False
         elif event == "pause":
@@ -204,9 +265,11 @@ class Runner:
         if app.page != "game":
             return False
         original = getattr(app, "original", None)
+        two = self.folder in self.keys.TWO_AT_ONCE and not getattr(
+            getattr(app, "now", None), "alone", True)
         if not original:
-            return self.keys.EXTENDED
-        return (self.keys.TWO if getattr(original, "two", False)
+            return self.keys.TWO_EXTENDED if two else self.keys.EXTENDED
+        return (self.keys.TWO if two or getattr(original, "two", False)
                 else self.keys.ORIGINAL)
 
     def still_on(self, key: int) -> bool:
@@ -218,7 +281,12 @@ class Runner:
         game, playing = app.game, self.playing()
         if not playing or game is None:
             return False
-        if playing == self.keys.TWO:
+        if self.folder == "led-lantern":
+            hold = self.main.HOLD.get(key)
+            return game.state == "live" and hold in game.held
+        if key in self.keys.FAR_ARROWS and playing == self.keys.TWO_EXTENDED:
+            return key in app.now.held
+        if self.folder == "led-boxing" and playing == self.keys.TWO:
             return game.boxers[key == pg.K_g].wants_block
         if key == pg.K_x:
             if playing == self.keys.ORIGINAL:
@@ -231,7 +299,7 @@ class Runner:
         if self.folder == "led-sub-chase":
             return game.aim is not None
         if key == pg.K_SPACE:
-            return game.state in ("power", "charge", "meter")
+            return game.state in ("power", "charge", "meter", "shooting")
         return key in app.held           # faster and slower
 
     def lose_focus(self) -> None:
@@ -257,7 +325,8 @@ class Runner:
                 app.key_up(key)
         elif app.page != "game" and self.jump(key, mods):
             pass
-        elif self.playing() == self.keys.TWO and key == self.pg.K_PERIOD \
+        elif self.folder == "led-boxing" and \
+                self.playing() == self.keys.TWO and key == self.pg.K_PERIOD \
                 and app.game.state in ("ready", "over"):
             app.key(self.pg.K_RETURN)
         elif self.fires(key, mods):
@@ -302,6 +371,8 @@ class Runner:
 
     # ---- the clock -------------------------------------------------------
     def step(self, seconds: float) -> None:
+        if self.folder == TABLE and not collecting and self.app.playing:
+            self.step_guest(seconds)
         for press in self.presses.update(seconds):
             self.press(*press)
         self.app.update(seconds)
@@ -309,6 +380,70 @@ class Runner:
             self.again = 0.0
             self.spoke[3] += 1
             self.speak(self.spoke[0])
+
+    def flush(self) -> None:
+        """Start the sounds of this step."""
+        (self.guest or self).pg.flush()
+
+    # ---- games at the table ----------------------------------------------
+    def enter(self) -> None:
+        """Take the turn: from now on, imports and sounds are of this game."""
+        for name in modules_of(self.code):
+            del sys.modules[name]
+        sys.modules.update(self.modules)
+        sys.modules["orbit"].keys = self.keys
+        sys.modules["webbrowser"].open = self.show_manual
+        sys.path[:] = self.path
+        self.host.bank(self.folder)
+
+    def step_guest(self, seconds: float) -> None:
+        """Give time to the game that the table started."""
+        seat = self.app.playing
+        if not self.guest:
+            self.sitting -= seconds      # the table says its name first
+            if self.sitting > 0:
+                return
+            self.sitting = SITTING
+            self.pg.mixer.stop()
+            try:
+                self.sit_down(seat)
+            except Exception as error:
+                self.guest_failed(seat, error)
+                return
+        guest = self.guest
+        try:
+            guest.step(seconds)
+        except Exception as error:
+            self.guest_failed(seat, error)
+            return
+        if not guest.app.running or guest.app.aside:
+            guest.pg.mixer.stop()
+            guest.presses.forget()
+            guest.modules = modules_of(self.code)    # some came later
+            if not guest.app.running:
+                seat.close()
+            self.guest = None
+            self.enter()
+
+    def sit_down(self, seat) -> None:
+        guest = seat.runner
+        if guest is None:                # it starts
+            guest = seat.runner = Runner(
+                self.host, seat.folder, self.code, self.data, False, seat)
+            self.host.bank(seat.folder)
+        else:                            # it was set aside
+            guest.enter()
+            guest.app.come_back(seat.settings)
+        guest.wide = bool(self.host.stereo())
+        guest.set_speakers(guest.app)
+        self.guest = guest
+
+    def guest_failed(self, seat, error: Exception) -> None:
+        """The table says it, and the player can go on there."""
+        seat.runner, seat.result, seat.error = None, 1, error
+        traceback.print_exception(error)
+        self.guest = None
+        self.enter()
 
     def run(self) -> None:
         before = time.perf_counter()
@@ -323,7 +458,7 @@ class Runner:
             now = time.perf_counter()
             if self.active:
                 self.step(min(now - before, 0.1))
-                self.pg.flush()
+                self.flush()
             before = now
         self.pg.mixer.stop()
 

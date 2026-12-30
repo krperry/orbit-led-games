@@ -145,10 +145,10 @@ class Handheld(Base):
         self.app.play("arcade", "one_beep")
         self.app.message = f"{plural(points, 'point')}."
         if more:
-            self.app.play("bonus", "more_columns", self.game.columns)
+            self.app.play("cue", "more_columns", self.game.columns)
 
     def on_missed(self, columns):
-        self.app.play("bonus", "fewer_columns", columns)
+        self.app.play("cue", "fewer_columns", columns)
         self.app.message = "Missed."
 
     def on_level(self, level):
@@ -285,8 +285,8 @@ class Handheld(Base):
                    (n,), at(n)) for n, side in enumerate(SIDES)]
         return items + [
             ("Coin Drop: a catch", "arcade", "one_beep", (), 0),
-            ("Coin Drop: three columns", "bonus", "more_columns", (3,), 0),
-            ("Coin Drop: a miss, and only one column", "bonus",
+            ("Coin Drop: three columns", "cue", "more_columns", (3,), 0),
+            ("Coin Drop: a miss, and only one column", "cue",
              "fewer_columns", (1,), 0),
             ("Docking: the target at the top", "track0", "target_row", (0,),
              (-1, 1)),

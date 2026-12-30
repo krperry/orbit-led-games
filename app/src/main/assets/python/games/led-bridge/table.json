@@ -1,0 +1,24 @@
+{
+ "name": "LED Bridge",
+ "version": "1.0.0",
+ "types": {
+  "original": [
+   "The original game"
+  ],
+  "extended": [
+   "Duplicate match",
+   "Match against a computer table",
+   "Rubber bridge"
+  ]
+ },
+ "practice": [
+  "Bidding practice",
+  "Play the contract",
+  "Defend"
+ ],
+ "records": {
+  "original": "The original: won by {} points",
+  "match": "Duplicate match: won by {} points",
+  "rubber": "Rubber bridge: won by {} points"
+ }
+}

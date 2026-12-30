@@ -1,0 +1,22 @@
+{
+ "name": "LED Cribbage",
+ "version": "1.0.0",
+ "types": {
+  "original": [
+   "The original game"
+  ],
+  "extended": [
+   "Cribbage",
+   "Short game to 61",
+   "Cribbage, two players"
+  ]
+ },
+ "practice": [
+  "Count the hand",
+  "Find the best card"
+ ],
+ "records": {
+  "original": "The original: won by {} points",
+  "table": "Cribbage at a table: won by {} points"
+ }
+}

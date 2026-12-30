@@ -1,0 +1,25 @@
+{
+ "name": "LED Gin Rummy",
+ "version": "1.0.0",
+ "types": {
+  "original": [
+   "The original game"
+  ],
+  "extended": [
+   "Gin rummy",
+   "Gin rummy, two players",
+   "Oklahoma gin",
+   "Straight gin",
+   "Basic rummy"
+  ]
+ },
+ "practice": [
+  "Gin with advice",
+  "Find the melds"
+ ],
+ "records": {
+  "original": "The original: won by {} points",
+  "gin": "Gin rummy: won by {} points",
+  "rummy": "Basic rummy: {} points"
+ }
+}

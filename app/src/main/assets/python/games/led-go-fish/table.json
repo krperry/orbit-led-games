@@ -1,0 +1,22 @@
+{
+ "name": "LED Go Fish",
+ "version": "1.0.0",
+ "types": {
+  "original": [
+   "The original game"
+  ],
+  "extended": [
+   "Go Fish",
+   "Go Fish, two players"
+  ]
+ },
+ "practice": [
+  "Go Fish with the notebook",
+  "Who asked?"
+ ],
+ "records": {
+  "original": "The original: won with {} sets",
+  "fish": "Go Fish: won with {} books",
+  "short": "Go Fish with 28 cards: won with {} books"
+ }
+}

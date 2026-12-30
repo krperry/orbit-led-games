@@ -1,0 +1,22 @@
+{
+ "name": "LED Solitaire",
+ "version": "1.0.0",
+ "types": {
+  "extended": [
+   "Klondike",
+   "Klondike, deal of the day",
+   "FreeCell",
+   "Spider"
+  ]
+ },
+ "practice": [
+  "Klondike with help",
+  "FreeCell with help",
+  "Spider with help"
+ ],
+ "records": {
+  "klondike": "Klondike: won with {} moves",
+  "freecell": "FreeCell: won with {} moves",
+  "spider": "Spider: won with {} moves"
+ }
+}

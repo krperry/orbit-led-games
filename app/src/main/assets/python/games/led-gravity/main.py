@@ -59,14 +59,15 @@ GUIDE = [
 
 class App(OriginalFirst, Shell):
     NAME = "LED Gravity"
-    VERSION = "1.2.0"                    # keep the same as pyproject.toml
+    VERSION = "1.4.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "ticking": "Result volume",
         "track0": "Track volume", "track1": "Track volume",
         "track2": "Track volume", "track3": "Track volume",
         "ring": "Ring volume", "keys": "Key volume",
-        "arcade": "Result volume", "bonus": "Bonus volume"}
-    ALWAYS = ("arcade", "ticking",)       # what the original sounds like
+        "arcade": "Result volume", "bonus": "Bonus volume",
+        "cue": "Bonus volume"}
+    ALWAYS = ("arcade", "ticking", "bonus")   # the game sounds
     VOLUME_LINES = ("Track volume", "Ring volume", "Key volume",
                     "Result volume", "Bonus volume")
     HANDHELD = handheld.Handheld
@@ -281,7 +282,7 @@ class App(OriginalFirst, Shell):
         self.play_at("ring", "ring", now, before, now)
 
     def on_aligned(self, track):
-        self.play_at("bonus", "aligned", track)
+        self.play_at("cue", "aligned", track)
 
     def on_game_over(self):
         g = self.game
@@ -403,7 +404,7 @@ class App(OriginalFirst, Shell):
              at(3)),
             ("The ring moves right, to D", "ring", "ring", (1, 2), at(2)),
             ("The ring moves left, to S", "ring", "ring", (2, 1), at(1)),
-            ("The pod is above the ring", "bonus", "aligned", (), at(1)),
+            ("The pod is above the ring", "cue", "aligned", (), at(1)),
             ("The pod is docked", "arcade", "docked", (1, 0), at(1)),
             ("The pod bumps against the ring", "arcade", "bump", (), at(1)),
             ("You cannot go there", "keys", "edge", (), 0),

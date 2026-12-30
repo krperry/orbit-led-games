@@ -9,6 +9,8 @@ from games import GAMES, PYTHON
 PC = re.compile(
     r"\b(Escape|Enter|Backspace|Shift|Ctrl|Control|Alt|Tab|Home and End|"
     r"Space bar|mouse|click|browser|web|Windows|NVDA|JAWS|F[23568]|"
+    r"Delete|Page Up|Page Down|[Hh]old (Space|F)|controllers?|"
+    r"number (keys|pad)|"
     r"screen readers?|sighted|keyboard|window|picture)\b")
 
 
@@ -16,7 +18,9 @@ PC = re.compile(
 NOT_SPOKEN = re.compile(
     r"^NVDA library$|^Could not open the web|\S   \S|a click, then a low|"
     r"a click, and a low beat|A click tells|"
-    r"^Full screen$")
+    r"^Full screen$|^game controllers$|^[Gg]ame [Cc]ontroller$|"
+    r"hear a click for|A low click means|picture cards|or a picture|"
+    r"^([A-I]\d ?)+$")
 
 
 class WordTest(unittest.TestCase):
@@ -24,11 +28,10 @@ class WordTest(unittest.TestCase):
 
     def test_no_pc_words(self):
         from orbit.phrases import Phrases
-        for folder, (_, files) in GAMES.items():
+        for folder, files in GAMES.items():
             say, bad = Phrases(folder), []
-            for file in ("main.py", "shell.py", "bout.py", "handheld.py",
-                         "gamemenu.py", "original.py"):
-                if file not in files and file != "main.py":
+            for file in files:
+                if not file.endswith(".py") or file == "picture.py":
                     continue
                 tree = ast.parse((PYTHON / "games" / folder / file)
                                  .read_text("utf-8"))
@@ -47,6 +50,10 @@ class WordTest(unittest.TestCase):
 def spoken(tree):
     docs = set()
     for node in ast.walk(tree):
+        # The lists of keys are only for the README of the PC games.
+        if isinstance(node, ast.Assign) and any(
+                "KEYS" in getattr(name, "id", "") for name in node.targets):
+            docs.update(map(id, ast.walk(node.value)))
         body = getattr(node, "body", None)
         if isinstance(body, list) and body and isinstance(body[0], ast.Expr):
             docs.add(id(body[0].value))

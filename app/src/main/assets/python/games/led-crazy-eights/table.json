@@ -1,0 +1,20 @@
+{
+ "name": "LED Crazy Eights",
+ "version": "1.0.0",
+ "types": {
+  "classic": [
+   "Crazy Eights"
+  ],
+  "extended": [
+   "Eights by your rules",
+   "Eights, two players",
+   "Busy Eights"
+  ]
+ },
+ "practice": [
+  "Which cards fit"
+ ],
+ "records": {
+  "eights": "Crazy Eights: won with {} points"
+ }
+}

@@ -20,10 +20,12 @@ fun parsePieces(text: String): List<Piece> = text.split(',').map { part ->
  * takes the place of the old one. Changes are spread over one block of a few
  * thousandths of a second, so nothing clicks.
  *
- * The game's thread starts sounds, and the audio thread calls [mix].
+ * The game's thread starts sounds, and the audio thread calls [mix]. A sound
+ * goes on with the samples it began with when they are changed.
  */
-class Mixer(private val samples: ShortArray) {
+class Mixer(@Volatile var samples: ShortArray) {
     private class Voice(
+        val samples: ShortArray,
         val pieces: List<Piece>, var loops: Int, var left: Float, var right: Float,
     ) {
         var piece = 0
@@ -40,7 +42,7 @@ class Mixer(private val samples: ShortArray) {
     @Synchronized
     fun play(channel: Int, pieces: List<Piece>, left: Float, right: Float, loops: Int) {
         stop(channel)
-        voices[channel] = Voice(pieces, loops, left, right)
+        voices[channel] = Voice(samples, pieces, loops, left, right)
     }
 
     @Synchronized
@@ -73,6 +75,7 @@ class Mixer(private val samples: ShortArray) {
         val frames = out.size / 2
         val stepLeft = (voice.left - voice.nowLeft) / frames
         val stepRight = (voice.right - voice.nowRight) / frames
+        val samples = voice.samples
         for (i in 0 until frames) {
             if (voice.over) break
             voice.nowLeft += stepLeft

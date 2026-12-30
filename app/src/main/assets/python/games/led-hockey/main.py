@@ -104,7 +104,7 @@ SPEED = "Speed"
 
 class App(GameMenu, Shell):
     NAME = "LED Hockey"
-    VERSION = "1.3.0"                    # keep the same as pyproject.toml
+    VERSION = "1.5.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "player": "Player volume", "defender 0": "Defender volume",
         "defender 1": "Defender volume", "defender 2": "Defender volume",

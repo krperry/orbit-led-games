@@ -1,0 +1,24 @@
+{
+ "name": "LED Blackjack",
+ "version": "1.0.0",
+ "types": {
+  "original": [
+   "The original game"
+  ],
+  "extended": [
+   "Standard table",
+   "Casino table",
+   "Custom table"
+  ]
+ },
+ "practice": [
+  "Open table",
+  "Count the hand"
+ ],
+ "records": {
+  "jackpot": "The original: {} won",
+  "tokens": "Standard table: {} tokens",
+  "casino": "Casino table: {} tokens",
+  "custom": "Custom table: {} tokens"
+ }
+}

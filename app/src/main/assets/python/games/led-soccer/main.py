@@ -87,7 +87,7 @@ def or_original(method):
 
 class App(GameMenu, Shell):
     NAME = "LED Soccer"
-    VERSION = "1.2.0"                    # keep the same as pyproject.toml
+    VERSION = "1.4.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "player": "Player volume", "defender 0": "Defender volume",
         "defender 1": "Defender volume", "defender 2": "Defender volume",

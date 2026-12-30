@@ -1,0 +1,19 @@
+{
+ "name": "LED Hearts",
+ "version": "1.0.0",
+ "types": {
+  "classic": [
+   "Hearts"
+  ],
+  "extended": [
+   "Omnibus hearts",
+   "Hearts, two players"
+  ]
+ },
+ "practice": [
+  "Hearts with advice"
+ ],
+ "records": {
+  "hearts": "Hearts: won with {} points"
+ }
+}

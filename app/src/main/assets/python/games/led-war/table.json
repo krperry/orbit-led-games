@@ -1,0 +1,20 @@
+{
+ "name": "LED War",
+ "version": "1.0.0",
+ "types": {
+  "classic": [
+   "War"
+  ],
+  "extended": [
+   "War by your rules",
+   "War of Wits"
+  ]
+ },
+ "practice": [
+  "Which card is higher?"
+ ],
+ "records": {
+  "war": "War: won after {} battles",
+  "wits": "War of Wits: won with {} points"
+ }
+}

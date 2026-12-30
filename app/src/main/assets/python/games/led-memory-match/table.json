@@ -1,0 +1,29 @@
+{
+ "name": "LED Memory Match",
+ "version": "1.0.0",
+ "types": {
+  "original": [
+   "Pair Matching",
+   "Pair Sandwich",
+   "Pair Bridge",
+   "Pair Square"
+  ],
+  "extended": [
+   "Memory",
+   "Time challenge",
+   "Together",
+   "Daily puzzle"
+  ]
+ },
+ "practice": [
+  "Hear them first"
+ ],
+ "records": {
+  "original": "The original: won with {} panels",
+  "moves16": "Memory, 16 panels: {} moves",
+  "moves24": "Memory, 24 panels: {} moves",
+  "moves36": "Memory, 36 panels: {} moves",
+  "daily": "Daily puzzle: {} moves",
+  "time": "Time challenge: {} seconds left"
+ }
+}

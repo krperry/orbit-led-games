@@ -51,29 +51,34 @@ class EveryGameTest(unittest.TestCase):
         menu = (ROOT / "app/src/main/java/com/orbitresearch/ledgames"
                 / "MenuActivity.kt").read_text("utf-8")
         self.assertEqual(list(GAMES), re.findall(r'to "(led-[a-z-]+)"', menu))
-        self.assertEqual(20, len(GAMES))
+        self.assertEqual(48, len(GAMES))
 
-    def test_playing_at_random(self):
+    # One test for each seed, which can run at the same time (see the README).
+    def test_playing_at_random_10(self): self.play_at_random(10)
+    def test_playing_at_random_11(self): self.play_at_random(11)
+    def test_playing_at_random_12(self): self.play_at_random(12)
+    def test_playing_at_random_13(self): self.play_at_random(13)
+
+    def play_at_random(self, seed):
         for folder in GAMES:
-            for seed in range(10, 14):
-                with self.subTest(folder, seed=seed):
-                    player = Player(folder, bool(seed % 2), seed)
-                    if hasattr(player.app, "GAMES"):
-                        player.pick(kind=list(player.app.GAMES)[
-                            seed // 2 % len(player.app.GAMES)])
-                    waves = sys.modules["waves"]
-                    guessed, nearest = set(), waves.nearest
+            with self.subTest(folder, seed=seed):
+                player = Player(folder, bool(seed % 2), seed)
+                if hasattr(player.app, "GAMES"):
+                    player.pick(kind=list(player.app.GAMES)[
+                        seed // 2 % len(player.app.GAMES)])
+                waves = sys.modules["waves"]
+                guessed, nearest = set(), waves.nearest
 
-                    def look(name, details):
-                        if (details not in waves.made[name]
-                                and name not in APPROXIMATE.get(folder, ())):
-                            guessed.add((name, details))
-                        return nearest(name, details)
-                    waves.nearest = look
-                    player.wander(700)
-                    self.assertEqual(set(), guessed)
-                    self.assertGreater(len(player.host.said), 30)
-                    self.assertGreater(len(player.host.played), 30)
+                def look(name, details):
+                    if (details not in waves.made[name]
+                            and name not in APPROXIMATE.get(folder, ())):
+                        guessed.add((name, details))
+                    return nearest(name, details)
+                waves.nearest = look
+                player.wander(700)
+                self.assertEqual(set(), guessed)
+                self.assertGreater(len(player.host.said), 30)
+                self.assertGreater(len(player.host.played), 30)
 
     def test_every_sound_in_the_list_is_made(self):
         for folder, stereo, kind in [
@@ -114,6 +119,15 @@ class EveryGameTest(unittest.TestCase):
                     line, "blind|Display|Full screen|Speakers|"
                           "^Opening announcement|web|page")
 
+    def test_football_tells_the_settings_that_it_has(self):
+        app = Player("led-football").app
+        app.open_page("Settings")
+        self.assertEqual(3, len(app.page_items()))
+        text = " ".join(sys.modules["main"].HELP)
+        self.assertIn("has three choices", text)
+        self.assertIn("touchdown tune. They can be off.", text)
+        self.assertNotIn("blind", text)
+
     def test_leaving_the_main_menu_ends_the_game(self):
         for folder in GAMES:
             with self.subTest(folder):
@@ -131,7 +145,13 @@ class EveryGameTest(unittest.TestCase):
                     player.press(3010)
                     player.wait(0.5)
                     player.press(3010)
-                    self.assertIn("How to play", player.host.said[-1])
+                    if hasattr(player.app, "PLAYS"):
+                        line = player.app.GAMES[kind][0]
+                        topic = player.app.PLAYS[line][0].TOPIC
+                        self.assertIn(topic, player.app.TEXTS)
+                        self.assertEqual(topic, player.app.page)
+                        continue
+                    self.assertIn("ow to ", player.host.said[-1])
                     if len(kinds(folder)) > 1:
                         self.assertEqual(kind == "extended",
                                          "extended" in player.app.page)
@@ -144,7 +164,6 @@ class EveryGameTest(unittest.TestCase):
                 self.assertNotIn("welcome", quiet.host.played)
                 quiet.run = runner.start(quiet.host, folder, str(PYTHON),
                                          quiet.data, True)
-                quiet.app = quiet.run.app
                 quiet.wait(2)
                 self.assertIn("welcome", quiet.host.played)
 
@@ -158,7 +177,6 @@ class EveryGameTest(unittest.TestCase):
                         player.run = runner.start(
                             player.host, folder, str(PYTHON), player.data,
                             True)
-                        player.app = player.run.app
                         player.host.busy = lambda number: True
                         player.wait(wait)
                         player.host.said.clear()

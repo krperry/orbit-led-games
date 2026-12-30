@@ -1,0 +1,20 @@
+{
+ "name": "LED Spades",
+ "version": "1.0.0",
+ "types": {
+  "classic": [
+   "Spades"
+  ],
+  "extended": [
+   "Spades by your rules",
+   "Spades, two players"
+  ]
+ },
+ "practice": [
+  "Practice nil",
+  "Spades with advice"
+ ],
+ "records": {
+  "spades": "Spades: won by {} points"
+ }
+}

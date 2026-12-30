@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pygame
 
+import gamepad
 import sounds
 from game import (BASES, FIELDERS, HALF, LIVE, OVER, PITCH, PITCHES,
                   READY, RUNNING, TEAMS, TROT, WALK, WINDUP, Game, Rules)
@@ -16,7 +17,7 @@ from opponent import Opponent
 from picture import HEIGHT, KEYS, WIDTH, Picture
 
 NAME = "LED Baseball"
-VERSION = "1.0.1"                # keep the same as pyproject.toml
+VERSION = "1.2.0"                # keep the same as pyproject.toml
 # PyInstaller unpacks our files to the folder named by sys._MEIPASS.
 ASSETS = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "assets"
 SETTINGS = Path(os.environ.get("APPDATA", Path.home())) / NAME \
@@ -46,6 +47,7 @@ OPTIONS = {
     "Practice hit": (("single", "double", "triple"), "double"),
     # settings
     "Sounds for blind players": (ON_OFF, "on"),
+    "Game sounds": (ON_OFF, "on"),
     "Announcements": (("full", "short", "off"), "full"),
     "Opening announcement": (ON_OFF, "on"),
     "Speakers": (("stereo", "mono"), "stereo"),
@@ -79,9 +81,10 @@ PAGES = {
     "Practice": ["Batting practice", "Practice pitch", "Practice speed",
                  "Practice level", "Base running practice", "Practice hit",
                  "Learn the sounds", "Sound quiz", "Practice guide"],
-    "Settings": ["Sounds for blind players", "Announcements", "Speakers",
-                 "Volumes", "Pitch of the ball sounds", "Sound delay",
-                 "Display", "Opening announcement", REPLAY, RESTORE],
+    "Settings": ["Sounds for blind players", "Game sounds", "Announcements",
+                 "Speakers", "Volumes", "Pitch of the ball sounds",
+                 "Sound delay", "Display", "Opening announcement", REPLAY,
+                 RESTORE],
     "Volumes": ["Master volume", "Original sounds volume", "Ball volume",
                 "Runner volume", "Fielder volume", "Menu volume",
                 "Announcer volume"],
@@ -376,9 +379,11 @@ class App:
     def play(self, group, name, *details, pan=0.0, loops=0):
         """Play now, in place of whatever this group was playing.
 
-        Nothing is ever queued, so a sound cannot come late.
+        Nothing is ever queued, so a sound cannot come late. Game sounds and
+        sounds for blind players each have a switch of their own.
         """
-        if group != "original" and not self.indicators:
+        if not self.is_on("Game sounds" if group == "original"
+                          else "Sounds for blind players"):
             return
         sound = self.sound(name, *details, pan=pan)
         sound.set_volume(self.volume(group))
@@ -1220,6 +1225,7 @@ def self_test(path):
     check("announcement", lambda: pygame.mixer.Sound(
         str(ASSETS / "welcome.wav")).get_length())
     check("sound device", lambda: pygame.mixer.get_init() or 1 / 0)
+    check("game controllers", lambda: gamepad.READY or 1 / 0)
     try:
         import accessible_output2
         from accessible_output2 import outputs
@@ -1240,4 +1246,5 @@ def self_test(path):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
         sys.exit(self_test(sys.argv[2]))
+    gamepad.install("led-baseball")
     App().run()

@@ -23,6 +23,8 @@ LETTERS = {_dots(dots): ord(letter) for letter, dots in zip(
 # Computer braille numbers, low in the cell.
 DIGITS = {_dots(dots): ord(digit) for digit, dots in zip(
     "1234567890", "2 23 25 256 26 235 2356 236 35 356".split())}
+# Three signs of computer braille.
+SIGNS = {_dots("36"): ord("-"), _dots("46"): ord("."), _dots("34"): ord("/")}
 DOT = {3000 + n: str(n) for n in range(1, 7)}
 SHIFT, CTRL = pg.KMOD_SHIFT, pg.KMOD_CTRL
 
@@ -38,6 +40,8 @@ SPECIAL = {
     3395: (pg.K_UP, 0), 3416: (pg.K_DOWN, 0),          # Space with 12 or 45
     3397: (pg.K_HOME, 0), 3399: (pg.K_HOME, 0),
     3432: (pg.K_END, 0), 3448: (pg.K_END, 0),
+    3398: (pg.K_PAGEUP, 0), 3440: (pg.K_PAGEDOWN, 0),  # Space with 23 or 56
+    3417: (pg.K_DELETE, 0), 3422: (pg.K_TAB, 0),       # Space with D or T
     3409: (LEAVE, 0), 3445: (LEAVE, 0),
     3003: (pg.K_LEFT, SHIFT), 3006: (pg.K_RIGHT, SHIFT)}
 
@@ -53,6 +57,14 @@ KEYBOARD = {
 
 # The games where two people face each other use a dot for each action.
 _DUEL = {3003: (pg.K_z, 0), 3006: (pg.K_x, 0), 3004: (pg.K_c, 0)}
+# The dots at the corners of the cell are steps to the corners.
+_CORNERS = {3001: (pg.K_HOME, 0), 3004: (pg.K_PAGEUP, 0),
+            3003: (pg.K_END, 0), 3006: (pg.K_PAGEDOWN, 0)}
+# The same with Space, where a dot alone is a letter.
+_JUMPS = {_WITH_SPACE + _dots(dot): _CORNERS[3000 + int(dot)]
+          for dot in "1346"}
+# There is no way to get a file from the device, so none is saved.
+_NO_FILE = {_CHORD + _dots("1346"): (0, 0)}
 # In play, some keys fit the braille keyboard better than the PC's.
 IN_PLAY = {
     "led-boxing": {**_DUEL, 3001: (pg.K_v, 0)},
@@ -73,7 +85,12 @@ IN_PLAY = {
                     3004: (pg.K_d, 0), 3005: (pg.K_f, 0)},
     "led-tank-battle": {3003: (pg.K_z, 0), 3006: (pg.K_x, 0)},
     "led-word-arcade": {_WITH_SPACE + _dots("124"): (pg.K_F3, 0)},
-    "led-golf": {_CHORD + _dots("2345"): (pg.K_TAB, 0)}}
+    "led-golf": {_CHORD + _dots("2345"): (pg.K_TAB, 0)},
+    "led-chess": _NO_FILE, "led-checkers": _NO_FILE,
+    "led-peg-jump": _JUMPS,
+    # The shots are the dots that are no letter that asks.
+    "led-tennis": {3003: (pg.K_z, 0), 3006: (pg.K_c, 0),
+                   3004: (pg.K_x, 0), 3005: (pg.K_v, 0)}}
 
 # Keys that a PC player holds. Space and the dots cannot tell when they are let
 # go, so here the first press starts it and the next one stops it. Of the keys
@@ -84,14 +101,17 @@ HOLDS = {
     "led-basketball": (_POWER,), "led-bowling": (_POWER,),
     "led-golf": (_POWER,), "led-sub-chase": (_POWER,),
     "led-hockey": (_POWER,), "led-soccer": (_POWER,),
+    "led-basketball-advanced": (_POWER,), "led-soccer-advanced": (_POWER,),
+    "led-pinball": (_POWER,), "led-lantern": (_POWER, (pg.K_f,)),
     "led-ski-slalom": (_SPEED,), "led-boxing": (_GUARD,),
     "led-fencing": (_GUARD,), "led-karate": (_GUARD,),
     "led-street-fighting": (_GUARD,)}
 TAP = 0.06                     # seconds that a tap lasts
 
 # What is played: an extended game (or one with only one kind), an original,
-# or an original with two boxers at one keyboard. A menu is False.
-EXTENDED, ORIGINAL, TWO = "extended", "original", "two boxers"
+# or either with two people who play at the same time. A menu is False.
+EXTENDED, ORIGINAL, TWO, TWO_EXTENDED = (
+    "extended", "original", "two", "two extended")
 # In an original. Most need only arrows, Space and letters.
 IN_ORIGINAL = {
     "led-bowling": {3003: (pg.K_a, 0), 3006: (pg.K_d, 0)},      # tilt
@@ -101,6 +121,8 @@ IN_ORIGINAL = {
     "led-tank-battle": {
         3001: (pg.K_UP, SHIFT), 3004: (pg.K_DOWN, SHIFT),
         3003: (pg.K_LEFT, SHIFT), 3006: (pg.K_RIGHT, SHIFT)},
+    "led-basketball-advanced": _CORNERS, "led-soccer-advanced": _CORNERS,
+    "led-peg-jump": _JUMPS,
     "led-word-arcade": IN_PLAY["led-word-arcade"]}
 # Player 1 has the arrows, Select and dot 8. Player 2 has the dots. The
 # letters ask, as in the game for one.
@@ -110,13 +132,31 @@ TWO_BOXERS = {
     3006: (pg.K_d, 0), 3002: (pg.K_f, 0), 3005: (pg.K_g, 0),
     **{_CHORD + _dots(dots): (ord(digit), 0) for dots, digit in zip(
         ("234", "123", "1234", "2345"), "1234")}}       # S, L, P and T
-HOLDS_IN_ORIGINAL = {"led-golf": (_POWER,), "led-boxing": (_GUARD,)}
+# Whoever defends runs with the dots at the corners, as in Tank Battle.
+_DEFENDER = {3001: (pg.K_w, 0), 3004: (pg.K_s, 0), 3003: (pg.K_a, 0),
+             3006: (pg.K_d, 0), 3002: (pg.K_f, 0), 3005: (pg.K_q, 0)}
+FAR_ARROWS = (pg.K_w, pg.K_a, pg.K_s, pg.K_d)
+# The games, besides Boxing, where two play at the same time.
+TWO_AT_ONCE = ("led-tennis", "led-basketball-advanced",
+               "led-soccer-advanced", "led-football-advanced")
+KEYS_OF_TWO = {
+    "led-boxing": TWO_BOXERS,
+    # The far side has the left hand, on dots 3, 2 and 1.
+    "led-tennis": {3003: (pg.K_a, 0), 3002: (pg.K_x, 0), 3001: (pg.K_d, 0)}}
+KEYS_OF_TWO_EXTENDED = {
+    "led-tennis": {3003: (pg.K_a, 0), 3001: (pg.K_d, 0), 3002: (pg.K_f, 0),
+                   3004: (pg.K_r, 0)},
+    "led-basketball-advanced": _DEFENDER, "led-soccer-advanced": _DEFENDER,
+    "led-football-advanced": _DEFENDER}
+HOLDS_IN_ORIGINAL = {"led-pinball": (_POWER,), "led-golf": (_POWER,), "led-boxing": (_GUARD,)}
 HOLDS_OF_TWO = ((pg.K_COMMA,), (pg.K_g,))        # each boxer has a block
 
 
 def hold_group(folder: str, playing, key: int) -> tuple:
     """The keys that this one takes turns with, or () if it is no hold."""
-    groups = (HOLDS_OF_TWO if playing == TWO else
+    groups = (HOLDS_OF_TWO if playing == TWO and folder == "led-boxing" else
+              (*HOLDS.get(folder, ()), FAR_ARROWS)
+              if playing == TWO_EXTENDED and folder != "led-tennis" else
               HOLDS_IN_ORIGINAL.get(folder, ()) if playing == ORIGINAL else
               HOLDS.get(folder, ()) if playing else ())
     return next((group for group in groups if key in group), ())
@@ -125,7 +165,9 @@ def hold_group(folder: str, playing, key: int) -> tuple:
 def key_map(folder: str, playing) -> dict:
     """The keys that are special in what is played now."""
     if playing == TWO:
-        return TWO_BOXERS
+        return KEYS_OF_TWO.get(folder, {})
+    if playing == TWO_EXTENDED:
+        return KEYS_OF_TWO_EXTENDED.get(folder, {})
     if playing == ORIGINAL:
         return IN_ORIGINAL.get(folder, {})
     return IN_PLAY.get(folder, {}) if playing else {}
@@ -143,7 +185,7 @@ def translate(code: int, folder: str, playing) -> tuple[int, int]:
         dots, mods = code - _WITH_SPACE, CTRL
     else:
         dots, mods = code - _CHORD, 0
-    return LETTERS.get(dots) or DIGITS.get(dots, 0), mods
+    return (LETTERS.get(dots) or DIGITS.get(dots) or SIGNS.get(dots, 0)), mods
 
 
 class Presses:

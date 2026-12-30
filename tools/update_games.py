@@ -15,11 +15,12 @@ import json
 import shutil
 import subprocess
 import sys
+import traceback
 import zlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from games import GAMES, ORBIT, PYTHON, ROOT
+from games import CARDS, GAMES, ORBIT, PYTHON, ROOT
 
 RATE = 48000
 ASSETS = ROOT / "app/src/main/assets"
@@ -55,10 +56,88 @@ def field(*names):
             "meter": [(range(1, 11), YES_NO)]}
 
 
+def team(rows, *names):
+    """What the advanced basketball and soccer share. All have rows."""
+    return {**{name: [(range(rows),)] for name in (
+                "own_step", "flying", "loose", *names)},
+            "step": [(range(rows), YES_NO)],
+            "mate": [((1, 2), range(rows), YES_NO)],
+            "defender": [(range(-4, 5),)], "close_one": [((-1, 0, 1),)],
+            "runner": [((-1, 0, 1), YES_NO)],
+            "meter": [(range(1, 11), YES_NO)], "whistle": [((1, 2, 3),)]}
+
+
+MINE = [(YES_NO,)]
+TEN = [(range(10),)]             # the number that was typed
 BUMPS = ("blocker", "edge", "exit", "fence", "rival")
 CHOICES = ("control", "resist", "release", "strong")
 # Details that a player may take long to meet by chance.
 DETAILS = {
+    "led-backgammon": {"point": [(WHO,)], "victory": [((1, 2, 3),)],
+                       "defeat": [((1, 2, 3),)]},
+    "led-basketball-advanced": {
+        **team(7), "buzzer": [(), ((1.6,),)], "fanfare": [((1, 2, 3),)],
+        "arc": [(range(1, 6), (4,))]},
+    "led-blackjack": {"typed": TEN},
+    "led-brick-bounce": {
+        "brick": [(range(12),)], "lands": [(range(11), YES_NO)],
+        "step": [(range(11), YES_NO)], "ball": [(range(11), range(4))],
+        "near": [(range(4),)]},
+    "led-bridge": {"trick": MINE, "call": [(("bid", "pass", "double"),)]},
+    "led-card-table": {},
+    "led-checkers": {"put": MINE, "jump": [(range(1, 21), YES_NO)],
+                     "square": [(range(-2, 3),)]},
+    "led-chess": {"put": MINE, "take": MINE, "square": MINE},
+    "led-crazy-eights": {"suit": [("SHDC",)]},
+    "led-cribbage": {"peg": [(range(1, 30),)]},
+    "led-darts": {
+        "runs": [(range(6),)], "stops": [((-20, -10, 0, 10, 20, 50),)],
+        "swing": [(range(9),)], "lift": [(range(17),)],
+        "lands": [(range(4),)], "target": [(range(1, 6),)]},
+    "led-football-advanced": {
+        "whistle": [((1, 2),)], "step": [(range(3),)],
+        "defender": [(range(1, 10),)], "beside": [(range(1, 10), YES_NO)],
+        "receiver": [((-1, 0, 1),)], "flying": [(range(11),)],
+        "stride": [(range(7),)], "own_step": [(range(7),)],
+        "target": [(WHO, range(7), YES_NO)],
+        "chaser": [(range(1, 10), (-1, 0, 1))],
+        "runner": [((-1, 0, 1), YES_NO)],
+        "meter": [(range(1, 11), YES_NO)]},
+    "led-gin-rummy": {"picked": [(range(11),)]},
+    "led-go-fish": {"trick": MINE, "book": MINE},
+    "led-hearts": {"trick": MINE, "points": [(range(1, 27),)]},
+    "led-lantern": {
+        "voice": [(("geode", "shard", "moth", "spark"), YES_NO, range(5))],
+        "warning": MINE, "broken": [(("geode", "shard", "moth"),)],
+        "caught": [(range(1, 5),)], "crash": [(range(5),)]},
+    "led-maze": {
+        "tick_tock": [(WHO,)], "walk": MINE, "turn": MINE, "square": [(range(5),)],
+        "openings": [([sides for count in range(1, 5) for sides in
+                       itertools.combinations(
+                           ("north", "east", "south", "west"), count)],)]},
+    "led-memory-match": {"panel": [(range(8),)], "match": MINE},
+    "led-merlin": {"note": [(range(11),)], "signal": [(range(5),)],
+                   "turned": [(WHO,)]},
+    "led-peg-jump": {},
+    "led-pinball": {
+        "beep": [(), ((220,),)], "shooter": [(range(4),)],
+        "bumper": [(range(3), YES_NO)], "cave": MINE, "ball": [(range(9),)],
+        "ready": [(("left", "right"), YES_NO)]},
+    "led-poker": {"typed": TEN},
+    "led-reversi": {"pressed": MINE, "square": [((-1, 0, 1),)],
+                    "turn": [(range(1, 33), YES_NO)]},
+    "led-soccer-advanced": {
+        **team(9, "keeper"), "aim": [((3, 4, 5),)], "shot": [((3, 4, 5),)]},
+    "led-solitaire": {"home": [(range(1, 14),)]},
+    "led-spades": {"trick": MINE, "bid": [(range(14),)]},
+    "led-tennis": {
+        "racket": [(WHO,)], "point": MINE, "game_won": MINE,
+        "ball": [(range(5), YES_NO)], "hit_now": [(range(5),)],
+        "aim": [(range(5),)], "lane": [(range(5),)]},
+    "led-war": {
+        "rank": [(range(1, 15),)], "silence": [((0.05,),)],
+        "war": [(range(1, 27),)], "face_down": [(range(1, 5),)],
+        "captured": MINE, "big_capture": MINE},
     "led-auto-race": {
         "engine": [(steps(0, 24), (1, 2))], "lane": [(range(4),)],
         "gear": [((1, 2),)], "car": [(range(4), YES_NO, YES_NO)],
@@ -184,12 +263,15 @@ ORIGINALS = {
 ONLY_LISTED = {("led-golf", name) for name in ("aim", "cup", "ground", "fly",
                                                "roll")} | {
     ("led-bowling", "roll"), ("led-gravity", "rise")}
+# These can only be made at the rate of the PC, and are changed after that.
+AT_44100 = {("led-soccer-advanced", "keeper"),
+            ("led-soccer-advanced", "saved")}
 WINDUPS = ("led-boxing", "led-fencing", "led-karate", "led-street-fighting",
            "led-wrestling")
 UNUSED = ("motor", "birds", "falls", "typing", "tone",
           "envelope", "pulse", "soft", "noise", "silence", "join", "stereo",
           "mix", "bell", "slide", "fall_off", "intro_start", "intro_end",
-          "gong", "blades")
+          "gong", "blades", "struck", "height")
 
 
 def baseball_pitches():
@@ -243,16 +325,21 @@ def wanted(folder: str) -> dict:
     """{name: set of details}: what the game asks for when it is played."""
     import play
     from orbit import runner
+    # Nothing hurries in the card games. The table itself only has a menu, and
+    # its games are not here for certain yet.
+    random_keys = 500 if folder in CARDS else 900
+    seeds = 1 if folder == "led-card-table" else 4
     found: dict[str, set] = {}
     runner.collecting = True
-    for seed in range(4):
+    for seed in range(seeds):
         player = play.Player(folder, bool(seed % 2), seed)
         games = getattr(player.app, "GAMES", {"": ()})
         for kind in games:
             if kind:
                 player.app.leave_game() if player.app.game else None
                 player.pick(kind=kind)
-            player.wander(900 // len(games) + 200)
+            if folder != "led-card-table":
+                player.wander(random_keys // len(games) + 200)
         waves = sys.modules["waves"]
         for kind in games:                       # each sound of the list
             if kind:
@@ -263,9 +350,10 @@ def wanted(folder: str) -> dict:
         for name, details in waves.wanted:
             found.setdefault(name, set()).add(details)
         freeze = waves.freeze
+    from waves import ROWS
     names = [name for name, thing in vars(sys.modules["sounds"]).items()
              if callable(thing) and not name.startswith("_")
-             and name not in runner.NOT_SOUNDS]
+             and runner.is_sound(folder, name) and name not in ROWS]
     runner.collecting = False
     for name in names:
         if name not in UNUSED:
@@ -294,7 +382,7 @@ def wanted(folder: str) -> dict:
                                 for seconds in classic.SPEEDS}
     for name in ("move", "choose", "not_now", "count_in"):
         found.setdefault(name, set())
-    found["count_in"] |= {(0.0,), (1.0,)}
+    found["count_in"] |= {(), (0.0,), (1.0,)}
     if folder != "led-baseball" and folder != "led-football":
         found |= {"tick_low": {()}, "tick_high": {()}, "tick_gap": {()}}
     return found
@@ -308,7 +396,8 @@ def real(details):
 
 def render(folder: str, source: Path, found: dict) -> tuple[list, bytes]:
     """Make each sound with the game's own code. (the list, the samples)"""
-    for name in ("numpy", "waves", "cues", "sounds", "game"):
+    from orbit import runner
+    for name in ("numpy", *runner.modules_of(str(PYTHON))):
         sys.modules.pop(name, None)
     sys.path[:] = [str(source)] + [
         p for p in sys.path if not p.startswith((str(PYTHON), str(ORBIT)))]
@@ -326,17 +415,26 @@ def render(folder: str, source: Path, found: dict) -> tuple[list, bytes]:
                  waves.pulse(1900, 0.018, 0.45, 0.3), waves.silence(0.022)),
              "tick_gap": lambda: waves.silence(0.025)}
     listing, blocks, places, at = [], [], {}, 0
+    skipped = []
     for name in sorted(found):
         maker = extra.get(name) or getattr(sounds, name, None) or getattr(
             waves, name, None)
         if maker is None:
             continue
         for details in sorted(found[name], key=str) or [()]:
+            other = (folder, name) in AT_44100
+            waves.RATE = 44100 if other else RATE
             try:
                 wave = maker(*real(details))
-            except TypeError:
-                if details:
+                if other:
+                    count = round(len(wave) * RATE / 44100)
+                    wave = np.interp(np.arange(count) * 44100 / RATE,
+                                     np.arange(len(wave)), wave)
+            except (TypeError, ValueError) as error:
+                if details or "argument" not in str(
+                        error) and "array" not in str(error):
                     raise
+                skipped.append(name)
                 continue             # it needs details, and never got none
             data = (np.clip(wave, -1, 1) * 32000).astype("<i2").tobytes()
             key = hashlib.sha256(data + bytes([wave.ndim])).digest()
@@ -345,6 +443,8 @@ def render(folder: str, source: Path, found: dict) -> tuple[list, bytes]:
                 blocks.append(data)
                 at += wave.size
             listing.append([name, details, *places[key]])
+    if skipped:                          # does the game really not use them?
+        print(f"{folder}: not made: {', '.join(skipped)}", flush=True)
     return listing, b"".join(blocks)
 
 
@@ -362,14 +462,20 @@ def pack(samples: bytes) -> bytes:
         wave.view(np.uint8).reshape(-1, 2).T.tobytes(), 9)
 
 
-def update(folder: str, top: str) -> str:
-    where, files = GAMES[folder]
-    source = Path(top) / where
+def copy(folder: str, top: str) -> None:
+    source = Path(top) / folder
     target = PYTHON / "games" / folder
-    for file in files:
+    for file in GAMES[folder]:
         (target / file).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / file, target / file)
+    if folder in CARDS:                  # what Card Table wants to know
+        shutil.copyfile(source.parent / "led-card-table/games" / folder
+                        / "table.json", target / "table.json")
     (target / "sounds.json").unlink(missing_ok=True)
+
+
+def update(folder: str, top: str) -> str:
+    source, target = Path(top) / folder, PYTHON / "games" / folder
     listing, samples = render(folder, source, wanted(folder))
     lines = ",\n".join(json.dumps(line, separators=(",", ":"))
                        for line in listing)
@@ -389,6 +495,18 @@ def update(folder: str, top: str) -> str:
 
 if __name__ == "__main__":
     chosen = sys.argv[2:] or list(GAMES)
-    with ProcessPoolExecutor(4, max_tasks_per_child=1) as pool:
-        for line in pool.map(update, chosen, [sys.argv[1]] * len(chosen)):
-            print(line)
+    for each in chosen:
+        copy(each, sys.argv[1])
+    with ProcessPoolExecutor(10, max_tasks_per_child=1) as pool:
+        works = {each: pool.submit(update, each, sys.argv[1])
+                 for each in chosen}
+        failed = []
+        for each, work in works.items():
+            try:
+                print(work.result(), flush=True)
+            except Exception as error:   # the other games go on
+                failed.append(each)
+                print(f"{each}: FAILED", flush=True)
+                traceback.print_exception(error)
+    if failed:
+        sys.exit("Not updated: " + ", ".join(failed))

@@ -4,6 +4,8 @@ Sounds go to the mixer in the app. There is nothing to see, so everything
 that draws does nothing.
 """
 import string
+import sys
+import time as clock
 import types
 
 host = None                    # set by orbit.runner
@@ -19,7 +21,8 @@ K_BACKSPACE, K_TAB, K_RETURN, K_ESCAPE, K_SPACE = 8, 9, 13, 27, 32
  K_CAPSLOCK, K_NUMLOCKCLEAR, K_KP_ENTER) = range(1201, 1212)
 (K_KP0, K_KP1, K_KP2, K_KP3, K_KP4, K_KP5, K_KP6, K_KP7, K_KP8,
  K_KP9, K_KP_EQUALS) = range(1301, 1312)
-K_COMMA, K_PERIOD, K_EQUALS = map(ord, ",.=")
+K_KP_MINUS, K_KP_PERIOD, K_KP_PLUS = range(1401, 1404)
+K_COMMA, K_PERIOD, K_EQUALS, K_MINUS, K_SLASH = map(ord, ",.=-/")
 KMOD_SHIFT, KMOD_CTRL, KMOD_ALT = 3, 192, 768
 (QUIT, KEYDOWN, KEYUP, MOUSEBUTTONDOWN, MOUSEBUTTONUP,
  WINDOWFOCUSLOST) = range(1, 7)
@@ -46,7 +49,12 @@ class Nothing:
 
 
 Surface = Rect = Nothing
-font, image, draw, transform, time = (Nothing() for _ in range(5))
+font, image, draw, transform = (Nothing() for _ in range(4))
+time = types.SimpleNamespace(
+    wait=Nothing(), Clock=Nothing(),
+    get_ticks=lambda: int(clock.monotonic() * 1000))
+# Card Table brings its window to the front with this.
+sys.modules["pygame.window"] = types.SimpleNamespace(Window=Nothing())
 
 
 def init():
@@ -83,6 +91,12 @@ class Sound:
 
     def set_volume(self, volume):
         self.volume = volume
+
+    def get_length(self):
+        """In seconds. Each piece is start:length:kind, and 1 is mono."""
+        parts = [part.split(":") for part in self.pieces.split(",") if part]
+        return sum(int(length) // (1 if kind == "1" else 2)
+                   for _, length, kind in parts) / 48000
 
     def stop(self):
         for channel in list(Channel.made.values()):
@@ -157,4 +171,4 @@ mixer = types.SimpleNamespace(
     set_num_channels=Nothing(), set_reserved=Nothing(), stop=_stop_all,
     Channel=Channel, Sound=Sound)
 sndarray = types.SimpleNamespace(make_sound=lambda sound: sound)
-event = types.SimpleNamespace(Event=Nothing, get=lambda: [])
+event = types.SimpleNamespace(Event=Nothing, get=lambda: [], clear=Nothing())

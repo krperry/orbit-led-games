@@ -7,6 +7,9 @@ from pygame import Sound
 
 RATE = 48000
 SIDE_WORDS = {0: "straight ahead", 1: "near", 2: "farther", 3: "far"}
+# Sounds with too many variants to make each one: a row of another sound, and
+# the silence after each. War plays the cards of a battle like this.
+ROWS = {"battle": ("rank", 0.05)}
 made: dict = {}                # name: {details: (start, length, channels)}
 wanted: set | None = None      # tools/update_games.py collects names here
 
@@ -44,7 +47,14 @@ class Wave:
     def __init__(self, name, details=(), before=0, after=0, mono=False):
         self.name, self.details = name, details
         self.before, self.after, self.mono = before, after, mono
-        if wanted is not None:
+        self.row = []
+        if name in ROWS:
+            each, gap = ROWS[name]
+            self.row = [part for detail in (details or ((7, 9),))[0]
+                        for part in (Wave(each, freeze((detail,))),
+                                     Wave("silence", freeze((gap,))))]
+            self.place = (0, 0, 1)
+        elif wanted is not None:
             wanted.add((name, details))
             self.place = (0, 0, 1)
         else:
@@ -58,7 +68,8 @@ class Wave:
         """start:length:kind for each part. Kind 3 is stereo made mono."""
         start, length, channels = self.place
         kind = 3 if channels == 2 and self.mono else channels
-        parts = [f"{start}:{length}:{kind}"]
+        parts = [part.pieces() for part in self.row] or [
+            f"{start}:{length}:{kind}"]
         if self.before:
             parts = [Wave("tick_low").pieces()] * self.before + parts
         if self.after:

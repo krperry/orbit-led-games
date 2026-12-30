@@ -40,6 +40,8 @@ class Host(private val player: Player, private val audio: AudioManager) {
     fun stereo(): Boolean = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
         .any { it.type in PRIVATE_LISTENING }
 
+    fun bank(folder: String) = player.bank(folder)
+
     fun play(channel: Int, pieces: String, left: Float, right: Float, loops: Int) {
         if (channel == announcer) player.stopAnnouncement()
         player.mixer.play(channel, parsePieces(pieces), left, right, loops)

@@ -79,7 +79,7 @@ GUIDE = [
 
 
 class App(GameMenu, Shell):
-    NAME, VERSION = "LED Street Fighting", "1.1.0"
+    NAME, VERSION = "LED Street Fighting", "1.3.0"
     CHANNELS = {
         "player": "Player volume", "rival": "Challenger volume",
         "warning": "Windup volume", "goal": "Token volume",
