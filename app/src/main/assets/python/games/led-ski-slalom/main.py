@@ -40,10 +40,10 @@ HELP = [
     "Before you start a time trial, press P to look at the course. Up and "
     "Down Arrow go through all its gates, trees and rough patches. Take as "
     "long as you like.",
-    "To ask: G for the gate and everything else in sight, S for the score "
-    "and time, L for your lane, V for your speed, and K for numbers.",
-    "Backspace says the last message again. Escape stops the game. F1 tells "
-    "you what to do now.",
+    "To ask: G for the gate and everything else in sight, S for the score and "
+    "time, W for your lane, V for your speed, and K for numbers.",
+    "Backspace or Grave, the key above Tab, says the last message again. "
+    "Escape stops the game. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Start with Learn the sounds. Know the notes of the five lanes before "
@@ -72,7 +72,7 @@ def time_words(seconds: float) -> str:
 
 class App(OriginalFirst, Shell):
     NAME = "LED Ski Slalom"
-    VERSION = "1.4.0"                    # keep the same as pyproject.toml
+    VERSION = "1.6.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "motor": "Wind volume",
         "steer": "Turning volume",
@@ -251,7 +251,8 @@ class App(OriginalFirst, Shell):
     @or_original
     def game_key(self, key):
         g = self.game
-        ask = {pygame.K_s: self.score_text, pygame.K_l: self.lane_text,
+        ask = {pygame.K_s: self.score_text, pygame.K_w: self.lane_text,
+               pygame.K_l: self.lane_text,
                pygame.K_v: self.speed_text, pygame.K_g: self.sight_text,
                pygame.K_k: self.numbers_text}
         if key in ask:

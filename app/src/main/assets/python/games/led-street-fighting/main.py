@@ -59,10 +59,10 @@ HELP = [
     "With the advanced moves, a second tag within 5 seconds of the last one "
     "scores 1 point more, as long as nobody tags you in between.",
     "To ask: G for tokens and the exit, D for challengers, B for what is "
-    "around you, L for where you are, S for the score, E for charge and "
+    "around you, W for where you are, S for the score, E for charge and "
     "energy, T for the time, and K for numbers.",
-    "Backspace says the last message again. Escape stops the game. F1 tells "
-    "you what to do now.",
+    "Backspace or Grave, the key above Tab, says the last message again. "
+    "Escape stops the game. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Start with Learn the sounds. Know the sparkle, the hum, and the two "
@@ -79,7 +79,7 @@ GUIDE = [
 
 
 class App(GameMenu, Shell):
-    NAME, VERSION = "LED Street Fighting", "1.3.0"
+    NAME, VERSION = "LED Street Fighting", "1.5.0"
     CHANNELS = {
         "player": "Player volume", "rival": "Challenger volume",
         "warning": "Windup volume", "goal": "Token volume",
@@ -207,7 +207,8 @@ class App(GameMenu, Shell):
     def game_key(self, key):
         g = self.game
         ask = {pygame.K_g: self.goal_text, pygame.K_d: self.rivals_text,
-               pygame.K_b: self.around_text, pygame.K_l: self.place_text,
+               pygame.K_b: self.around_text, pygame.K_w: self.place_text,
+               pygame.K_l: self.place_text,
                pygame.K_s: self.score_text, pygame.K_e: self.energy_text,
                pygame.K_t: self.clock_text, pygame.K_k: self.numbers_text}
         actions = (pygame.K_z, pygame.K_x, pygame.K_c)

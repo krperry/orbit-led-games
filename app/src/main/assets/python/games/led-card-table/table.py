@@ -9,6 +9,7 @@ from typing import Any, Callable
 import pygame
 
 import shell
+import together
 from catalog import DRILLS, KINDS, Game, find_games
 from host import Seat, command
 from picture import Board
@@ -32,7 +33,7 @@ WHICH = "The games"
 
 class App(Shell):
     NAME = "LED Card Table"
-    VERSION = "1.0.0"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     PLACE = GAMES                        # where the games are
     SEAT: Callable[..., Any] = Seat      # the tests have another one
     CHANNELS = {"arcade": "Game volume", "keys": "Key volume"}
@@ -83,10 +84,12 @@ class App(Shell):
         self.today = today
         self.games, self.missing = find_games(self.PLACE)
         self.titles = {game.title: game for game in self.games}
+        self.REPORTS = tuple(game.name for game in self.games)
         self.at: Game | None = None      # the game of the page MORE
         self.playing: Any = None         # the seat in use, and its game
         self.in_use: Game | None = None
         self.waiting: dict[tuple[str, str], Any] = {}    # set aside
+        self.lookout = together.Lookout()
         self.back = []
         more.setdefault("panel", Board)
         super().__init__(**more)
@@ -199,7 +202,7 @@ class App(Shell):
         old = self.pages[MAIN]
         new = [game.title for game in self.shown()] + (
             [SHOW, DRILLS, TABLE, PLAYER] if self.extended else [TABLE]) + [
-            "High scores", "Settings", "Help"]
+            "High scores", "Settings", "Help", *self.alone_lines()]
         self.pages[MAIN] = new
         self.pages[DRILLS] = [f"{game.title}: {line}" for game in self.games
                               for line in game.practice]
@@ -402,7 +405,12 @@ class App(Shell):
             aside.go_on(settings)
         else:
             wishes = {"folder": str(self.home_of(game)),
-                      "settings": settings, "aside": self.extended}
+                      "settings": settings, "aside": self.extended,
+                      # What a game follows if it keeps its own settings.
+                      "pack": {name: self.chosen[name] for name in
+                               together.plain_values()
+                               if name in self.chosen},
+                      "reset": together.reset_number()}
             if wish:
                 wishes["start"] = wish
             try:
@@ -465,6 +473,9 @@ class App(Shell):
         if self.playing:
             for word in self.playing.take_words():
                 self.hear(word)
+        if self.playing and getattr(self.playing, "process_id", 0):
+            self.lookout.step(self, self.playing, self.playing.process_id,
+                              self.in_use.title, seconds)
         if self.playing and self.playing.poll() is not None:
             for word in self.playing.take_words():
                 self.hear(word)
@@ -472,6 +483,8 @@ class App(Shell):
             if self.playing.poll():
                 self.come_back("trouble", f"{self.in_use.title} stopped "
                                "because of a problem.")
+                if self.extras:          # or else the pack asks
+                    self.extras.look_again()
             else:
                 self.come_back("comes_back")
         for place, seat in list(self.waiting.items()):

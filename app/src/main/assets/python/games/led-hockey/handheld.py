@@ -37,16 +37,16 @@ HELP = [
     "After a goal, a whistle or a penalty the other team has the puck. "
     "There are three periods. The clock counts 20 minutes, which take 2 and "
     "a half. The slow speed is not in the original.",
-    "To ask: S for the score, C or T for the clock, D for the defenders, L "
-    "for your place and whether the way is clear, B for the loose puck or "
-    "the net, N for the penalty, and G for everything. Before you start, "
-    "Down Arrow also tells the score and the time, as on the original.",
+    "To ask: S for the score, C or T for the clock and the penalty, D for the "
+    "defenders, W for your place and whether the way is clear, B for the "
+    "loose puck or the net, and G for everything. Before you start, Down "
+    "Arrow also tells the score and the time, as on the original.",
 ]
 
 
 class Handheld:
     """The part of the app that plays the original game."""
-    HINT = ("Arrows: skate   Space: shoot   L: place   D: defenders   "
+    HINT = ("Arrows: skate   Space: shoot   W: place   D: defenders   "
             "G: game   F1: help   Esc: menu")
 
     def __init__(self, app, speed: str, seed: int) -> None:
@@ -69,8 +69,9 @@ class Handheld:
     # ---- keys ------------------------------------------------------------
     def game_key(self, key: int) -> None:
         app, g = self.app, self.game
-        ask = {pygame.K_s: self.score_text, pygame.K_c: self.clock_text,
-               pygame.K_t: self.clock_text, pygame.K_d: self.defenders_text,
+        ask = {pygame.K_s: self.score_text, pygame.K_c: self.clock_and_box,
+               pygame.K_t: self.clock_and_box, pygame.K_d: self.defenders_text,
+               pygame.K_w: self.place_text,
                pygame.K_l: self.place_text, pygame.K_b: self.puck_text,
                pygame.K_n: self.box_text, pygame.K_g: self.everything_text}
         if key in ask:
@@ -239,6 +240,11 @@ class Handheld:
 
     def clock_text(self) -> str:
         return f"Period {self.game.period}, {self.game.minutes} on the clock."
+
+    def clock_and_box(self) -> str:
+        """The clock, and the penalty while there is one."""
+        return (f"{self.clock_text()} {self.box_text()}" if self.game.box
+                else self.clock_text())
 
     def box_text(self) -> str:
         box = self.game.box

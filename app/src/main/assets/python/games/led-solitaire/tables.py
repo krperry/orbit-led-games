@@ -33,10 +33,10 @@ class PlayCards(Play):
         "keys and F, for home, put them down at once. Delete lets go.",
         "Without a card in hand, F sends the last card of this pile home. E "
         "sends everything home that can go.",
-        "O reads all columns, H this pile, S what is home and how many moves "
-        "you made, and L the moves you can see. U takes a move back, "
-        "I gives a hint, and X deals the same cards again. Undo and hints "
-        "can be turned off in the options."]
+        "G reads all columns, H this pile, S what is home and how many moves "
+        "you made, and L the moves you can see. U takes a move back, I gives "
+        "a hint, and X deals the same cards again. Undo and hints can be "
+        "turned off in the options."]
     KEYS = [("Left and Right Arrow", "Go through the piles"),
             ("Up and Down Arrow", "Go through the cards of a pile"),
             ("1 to 9, and 0 for 10", "Go to a column, or put cards there"),
@@ -45,7 +45,7 @@ class PlayCards(Play):
             ("F", "Send this card home"),
             ("E", "Send home all cards that can go"),
             ("Delete", "Let go of the cards"),
-            ("O", "All columns"), ("H", "This pile"),
+            ("G", "All columns"), ("H", "This pile"),
             ("L", "The moves you can see"), ("S", "Home, moves and stock"),
             ("U", "Undo"), ("I", "Hint"),
             ("X", "The same deal again")]
@@ -78,7 +78,8 @@ class PlayCards(Play):
 
     # ---- keys ------------------------------------------------------------
     def questions(self):
-        return {pygame.K_o: self.columns_text, pygame.K_h: self.pile_text,
+        return {pygame.K_g: self.columns_text,
+                pygame.K_o: self.columns_text, pygame.K_h: self.pile_text,
                 pygame.K_l: self.moves_text, pygame.K_s: self.status_text}
 
     def press(self, key):

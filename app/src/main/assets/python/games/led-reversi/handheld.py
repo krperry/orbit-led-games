@@ -19,11 +19,26 @@ RANKS = {**{pygame.K_1 + i: i for i in range(9)}, pygame.K_0: 9,
          pygame.K_KP1: 0, pygame.K_KP2: 1, pygame.K_KP3: 2, pygame.K_KP4: 3,
          pygame.K_KP5: 4, pygame.K_KP6: 5, pygame.K_KP7: 6, pygame.K_KP8: 7,
          pygame.K_KP9: 8, pygame.K_KP0: 9}
+CORNERS = {pygame.K_HOME: pygame.K_UP, pygame.K_END: pygame.K_DOWN}
+
+
+def far_ways(key) -> list[int]:
+    """The arrows that a jump follows to the edge: Control with an arrow
+    follows one, Home and End two, into a corner."""
+    control = pygame.key.get_mods() & pygame.KMOD_CTRL
+    if key in CORNERS:
+        return [CORNERS[key], pygame.K_RIGHT if control else pygame.K_LEFT]
+    return [key] if control and key in ARROWS else []
 
 
 class PlayBoard(Play):
     """The board and the words that all games share."""
     KEYS = [("Arrow keys", "Look at the squares"),
+            ("Control with an arrow key",
+             "Go to the end of the row or column"),
+            ("Home and End", "The top left corner, and the bottom left corner"),
+            ("Control with Home and End",
+             "The top right corner, and the bottom right corner"),
             ("A letter and a number", "Go to a square, such as D 3"),
             ("Enter or Space", "Press this square, or press the move down"),
             ("Delete", "Clear your move before it is pressed down"),
@@ -106,7 +121,10 @@ class PlayBoard(Play):
 
     # ---- keys ------------------------------------------------------------
     def press(self, key):
-        if key in ARROWS:
+        if ways := far_ways(key):
+            self.letter = -1
+            self.jump(ways)
+        elif key in ARROWS:
             self.letter = -1
             self.look(*ARROWS[key])
         elif key in FILES and FILES[key] < self.shape.size:
@@ -138,6 +156,20 @@ class PlayBoard(Play):
             self.app.play("keys", "edge")
             return
         self.show_square(self.shape.at(x, y))
+
+    def jump(self, ways):
+        """To the edge of the board in each of these ways."""
+        x, y = self.shape.spot(self.cursor)
+        last = self.shape.size - 1
+        for right, down in (ARROWS[way] for way in ways):
+            x = x if not right else last if right > 0 else 0
+            y = y if not down else last if down > 0 else 0
+        new = self.shape.at(x, y)
+        if new == self.cursor:
+            self.app.play("keys", "edge")
+            self.say(self.square_text(new))
+            return
+        self.show_square(new)
 
     def show_square(self, square):
         self.cursor = square

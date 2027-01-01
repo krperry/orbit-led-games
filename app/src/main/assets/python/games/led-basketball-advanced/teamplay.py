@@ -14,15 +14,17 @@ TEAM_KEYS = [
     ("Arrows", "Run. Hold them, and two together for a diagonal."),
     ("Space or Enter", "Start. Hold it for a shot, and let go. On defense: "
                        "reach for the ball."),
-    ("P", "Pass"),
+    ("T", "Pass"),
     ("Tab", "The other team-mate. On defense: another defender."),
     ("W, A, S and D", "Run on defense, for two players"),
     ("F and Q", "Reach for the ball, and another defender, for two "
                 "players"),
-    ("S", "Score"), ("T", "Score and time"),
+    ("S, or V for two players", "Score and time"),
     ("D", "Where the defenders are"),
-    ("L", "Where you and the ball are"),
+    ("W, or L for two players", "Where you and the ball are"),
     ("B", "Where your team-mates are, and who is open")]
+
+THROW = pygame.K_t, pygame.K_p          # T: the left hand is free for it
 
 
 class TeamPlay(FieldPlay):
@@ -59,10 +61,11 @@ class TeamPlay(FieldPlay):
 
     # ---- keys ----------------------------------------------------------------
     def questions(self):
-        keys = {pygame.K_t: self.time_and_score, pygame.K_l: self.my_text,
+        keys = {pygame.K_v: self.time_and_score, pygame.K_l: self.my_text,
                 pygame.K_b: self.mates_text}
-        if self.alone:
-            keys |= {pygame.K_s: self.score_text,
+        if self.alone:                   # or else they move a defender
+            keys |= {pygame.K_s: self.time_and_score,
+                     pygame.K_w: self.my_text,
                      pygame.K_d: self.where_text}
         return keys
 
@@ -97,7 +100,7 @@ class TeamPlay(FieldPlay):
             else:
                 self.aiming()
                 g.press_shot()
-        elif key == pygame.K_p:
+        elif key in THROW:
             g.throw()
         elif key == pygame.K_TAB:
             g.choose()
@@ -326,7 +329,7 @@ class TeamPlay(FieldPlay):
             return "You defend. Run to the ball, and press Space beside it."
         who = "" if self.alone else f"{self.name(g.team)}: "
         text = {READY: "press Space to start.",
-                LIVE: "P passes. Hold Space to shoot.",
+                LIVE: "T passes. Hold Space to shoot.",
                 METER: "let go at a note with a bell.",
                 PASS: "the ball is in the air.",
                 SHOT: "the ball is in the air.",

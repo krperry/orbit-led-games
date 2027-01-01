@@ -20,7 +20,7 @@ class PlayBall(Play):
             ("Right Arrow, D or Slash", "Right flippers, or a nudge"),
             ("Space, Enter or Down Arrow",
              "The shooter: hold it and let go"),
-            ("P", "Stop the ball and hear the table, and go on"),
+            ("F", "Stop the ball and hear the table, and go on"),
             ("S", "Score"), ("T", "What is lit"), ("W", "Where the ball is")]
     frozen = False
 
@@ -31,7 +31,7 @@ class PlayBall(Play):
     # ---- keys ------------------------------------------------------------
     def press(self, key):
         g = self.game
-        if key == pygame.K_p:
+        if key in (pygame.K_f, pygame.K_p):
             self.freeze()
         elif self.frozen:
             self.app.play("keys", "edge")
@@ -68,7 +68,7 @@ class PlayBall(Play):
             self.frozen = True
             self.app.play("keys", "mark")
             self.say(f"Stopped. {self.where_text()} {self.table_text()} "
-                     "P goes on.")
+                     "F goes on.")
 
     def advance(self, seconds):
         if self.frozen:
@@ -104,7 +104,7 @@ class PlayBall(Play):
             else "Let go to shoot."
 
     def prompt(self):
-        return "Stopped. P goes on" if self.frozen else self.what_to_do()
+        return "Stopped. F goes on" if self.frozen else self.what_to_do()
 
     def ready_text(self): return f"{self.app.line}."
 
@@ -156,7 +156,7 @@ def place_text(at: int) -> str:
 class PlayWildfire(PlayBall):
     TOPIC, RECORD = "The original game", "original"
     HINT = ("Left, Right: flippers   Space: shooter   1 to 3: speed   "
-            "P: stop   S: score   T: what is lit   F1: help")
+            "F: stop   S: score   T: what is lit   F1: help")
     HELP = [
         "This plays like Parker Brothers' Wildfire of 1979. You have five "
         "balls. Hold Space and let go: the longer you hold it, the harder "

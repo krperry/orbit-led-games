@@ -8,6 +8,8 @@ from fields import FieldPlay
 from players import ACT
 from shell import plural
 
+# The left hand is free for the first key of each.
+THROW, HIGH = (pygame.K_t, pygame.K_p), (pygame.K_v, pygame.K_h)
 GAME, SPEED, HALF = "Skill", "Speed", "Half"
 OPTIONS = {GAME: ((ROOKIE, PRO), ROOKIE), SPEED: (tuple(SPEEDS), "1"),
            HALF: (tuple(HALVES), "45 minutes")}
@@ -20,8 +22,8 @@ WHY = {"taken": "A defender has the ball.",
 
 class PlayOriginal(FieldPlay):
     TOPIC, RECORD = "The original game", "original"
-    HINT = ("Arrows: one step   P: pass   Space: shoot   H: high kick   "
-            "S: score   T: time   D: defenders   F1: help")
+    HINT = ("Arrows: one step   T: pass   Space: shoot   V: high kick   "
+            "S: score   C: time   D: defenders   F1: help")
     HELP = [
         "This plays like Mattel's Soccer 2 of 1979. The field has nine "
         "sections. The lights show one of them, with seven columns and "
@@ -30,12 +32,12 @@ class PlayOriginal(FieldPlay):
         "You have one team-mate, and five defenders are against you. The "
         "goal is in section 1, where a goalkeeper waits in the middle row. "
         "Two short beeps tell you that you are there.",
-        "P starts the game with a pass. One press of an arrow is one step. "
+        "T starts the game with a pass. One press of an arrow is one step. "
         "Press two arrows together for a diagonal step, or use Home, End, "
         "Page Up and Page Down.",
-        "P passes to your team-mate, straight or diagonally. Then the "
-        "arrows move the one who gets the ball. While a low ball rolls, "
-        "nobody else moves.",
+        "T passes to your team-mate, straight or diagonally. Then the arrows "
+        "move the one who gets the ball. While a low ball rolls, nobody else "
+        "moves.",
         "Space shoots, in section 1. The ball must cross the goal line in "
         "the middle row, on the ground. You can shoot from anywhere in the "
         "middle row, or diagonally through its last light. Your step has a "
@@ -48,7 +50,7 @@ class PlayOriginal(FieldPlay):
         "back to you, or now and then takes it. In the pro game he kicks "
         "it away, and it lies free. Pro kicks have a length by chance, and "
         "you can shoot from anywhere.",
-        "H changes between a low and a high kick. A high one flies over "
+        "V changes between a low and a high kick. A high one flies over "
         "everybody between its first and last light, but may go over the "
         "goal. In the pro game Tab lets the arrows move your team-mate "
         "instead of you.",
@@ -62,12 +64,12 @@ class PlayOriginal(FieldPlay):
         "second note rings with it, a low pass will get there."]
     KEYS = [("Arrows", "One step; two together for a diagonal"),
             ("Home, End, Page Up and Page Down", "One diagonal step"),
-            ("P", "Pass"), ("Space or Enter", "Shoot, or start with a pass"),
-            ("H", "A high or a low kick"),
+            ("T", "Pass"), ("Space or Enter", "Shoot, or start with a pass"),
+            ("V", "A high or a low kick"),
             ("Tab", "Move your team-mate, or yourself again (pro)"),
-            ("S", "Score"), ("T", "Time"),
+            ("S", "Score"), ("C", "Time"),
             ("D", "Where the defenders and the goalkeeper are"),
-            ("L", "Where you are, and the section"),
+            ("W", "Where you are, and the section"),
             ("B", "Where your team-mate is")]
     BEAT = 0.16
     open_said = False
@@ -86,8 +88,9 @@ class PlayOriginal(FieldPlay):
 
     # ---- keys ------------------------------------------------------------
     def questions(self):
-        return {pygame.K_s: self.scores_text, pygame.K_t: self.time_text,
+        return {pygame.K_s: self.scores_text, pygame.K_c: self.time_text,
                 pygame.K_d: self.where_text, pygame.K_l: self.my_text,
+                pygame.K_w: self.my_text,
                 pygame.K_b: self.mate_text}
 
     def press(self, key):
@@ -96,15 +99,15 @@ class PlayOriginal(FieldPlay):
             if key in ACT:
                 self.app.play("menu", "not_now")
             return
-        if g.state == READY and key != pygame.K_h:
+        if g.state == READY and key not in HIGH:
             self.app.be_quiet()
         if self.arrow(key):
             return
-        if key == pygame.K_p or key in ACT and g.state == READY:
+        if key in THROW or key in ACT and g.state == READY:
             g.throw()
         elif key in ACT:
             g.shoot()
-        elif key == pygame.K_h:
+        elif key in HIGH:
             g.change_kick()
         elif key == pygame.K_TAB:
             g.change_man()
@@ -213,7 +216,7 @@ class PlayOriginal(FieldPlay):
 
     def on_pass_first(self):
         self.app.play("me", "edge")
-        self.say("Start with a pass: press P.")
+        self.say("Start with a pass: press T.")
 
     def on_no_shot(self):
         self.app.play("me", "edge")
@@ -251,10 +254,10 @@ class PlayOriginal(FieldPlay):
             return "The computer has the ball."
         who = "" if self.alone else f"{self.name(g.team)}: "
         text = {READY: "start with an arrow." if g.kind == TURNOVER
-                else "press P to pass.",
-                LIVE: "P passes, and Space shoots."
+                else "press T to pass.",
+                LIVE: "T passes, and Space shoots."
                       if g.pro or g.section == 1
-                      else "run on, or pass with P.",
+                      else "run on, or pass with T.",
                 FLY: "go on with the arrows when you have the ball.",
                 LOOSE: "run to the ball!"}[g.state]
         return who + (text if who else text[0].upper() + text[1:])

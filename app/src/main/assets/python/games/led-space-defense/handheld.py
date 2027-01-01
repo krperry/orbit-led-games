@@ -33,7 +33,7 @@ HELP = [
     "When all 20 have come, you hear the all clear. Under 25 points: return "
     "to Earth! With 75 or more you are a space commander, and more than 100 "
     "is possible.",
-    "To ask: S for the score, L for the lane of your guidance control and "
+    "To ask: S for the score, W for the lane of your guidance control and "
     "your missile, D for the attackers, and G for everything.",
     "Options changes the speed and the attackers. Game type has the newer "
     f"missions. {INDICATORS}, in Settings, turns the added sounds and speech "
@@ -54,7 +54,8 @@ class Handheld(Base):
 
     # ---- keys ------------------------------------------------------------
     def questions(self) -> dict:
-        return {pygame.K_s: self.score_text, pygame.K_l: self.place_text,
+        return {pygame.K_s: self.score_text, pygame.K_w: self.place_text,
+                pygame.K_l: self.place_text,
                 pygame.K_d: self.others_text, pygame.K_g: lambda: " ".join((
                     self.score_text(), self.place_text(),
                     self.others_text()))}

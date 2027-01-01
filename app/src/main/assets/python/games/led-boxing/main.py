@@ -46,10 +46,10 @@ HELP = [
     "With the advanced moves, V is a feint: it sounds almost like a quick "
     "touch, but then drops. And a touch while the other side recovers "
     "scores 1 point more. Your opponent knows these too.",
-    "To ask: S for the score, L for where your opponent is, E for energy and "
-    "balance, P for what both are doing, T for the time, and K for numbers.",
-    "Backspace says the last message again. Escape stops the match. F1 tells "
-    "you what to do now.",
+    "To ask: S for the score, D for where your opponent is, E for energy and "
+    "balance, G for what both are doing, T for the time, and K for numbers.",
+    "Backspace or Grave, the key above Tab, says the last message again. "
+    "Escape stops the match. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Start with Learn the sounds. Know the breath, the smooth rise and the "
@@ -69,7 +69,7 @@ GUIDE = [
 
 
 class App(OriginalFirst, Bout):
-    NAME, VERSION = "LED Boxing", "1.4.0"
+    NAME, VERSION = "LED Boxing", "1.6.0"
     GAME = Game
     CHANNELS = {**Bout.CHANNELS, "yours": "Player volume",
                 "theirs": "Opponent volume"}
@@ -121,7 +121,7 @@ class App(OriginalFirst, Bout):
         "standard": "Best win against the computer: by {} points",
         "challenge": "Best win in a challenging match: by {} points"}
     HINT = ("Arrows: walk   Space: quick   Z: power   X: guard   C: step "
-            "away   L: where   F1: help")
+            "away   D: where   F1: help")
 
     def __init__(self, **more):
         super().__init__(panel=Ring, **more)

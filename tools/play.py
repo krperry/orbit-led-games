@@ -12,7 +12,8 @@ from orbit import runner  # noqa: E402
 
 DOTS = tuple(range(3001, 3007))
 LEFT, RIGHT, UP, DOWN, SELECT = 3014, 3015, 3016, 3017, 3018
-SPACE, DOT7, LEAVE = 3009, 3007, 3445
+SPACE, DOT7, DOT8, LEAVE = 3009, 3007, 3008, 3445
+F3, F4 = 3012, 3013
 DELETE, TAB, HOME, END, PAGE_UP, PAGE_DOWN = SPECIAL = [
     3417, 3422, 3397, 3432, 3398, 3440]
 
@@ -103,7 +104,8 @@ class Player:
             if self.app.page == "game":
                 code = pick.choice(
                     [LEFT, RIGHT, UP, DOWN, SPACE, SPACE, SELECT, *DOTS]
-                    + [cell(x) for x in letters] + SPECIAL)
+                    + [cell(x) for x in letters] + SPECIAL
+                    + [DOT7, DOT8, F3, F4])
                 if pick.random() < 0.004:
                     code = LEAVE
                 self.press(code, pick.choice((0.03, 0.1, 0.3, 1.0)))

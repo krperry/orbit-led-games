@@ -53,7 +53,7 @@ HELP = [
     "second it costs 100 points, and on level 9 in less than 3 seconds it "
     "costs 90. Level 9 also has a bonus of 10.",
     "To ask: S for the score, T for the time or the coins that are left, and "
-    "L for where everything is.",
+    "W for where everything is.",
     "Options changes the speed, the balls and the first level of Docking. "
     "Game type has the newer games. "
     f"{INDICATORS}, in Settings, turns the added sounds and speech off.",
@@ -63,7 +63,7 @@ HELP = [
 class Handheld(Base):
     """The part of the app that plays the original games."""
     HINT = ("Left, Down, Right: the three buttons   S: score   T: time   "
-            "L: places   F1: help")
+            "W: places   F1: help")
     BUSY, PLAIN = (LIVE, SHOW), Rules()
 
     def __init__(self, app, seed: int) -> None:
@@ -82,7 +82,7 @@ class Handheld(Base):
     # ---- keys ------------------------------------------------------------
     def questions(self) -> dict:
         return {pygame.K_s: self.score_text, pygame.K_t: self.time_text,
-                pygame.K_l: self.place_text}
+                pygame.K_w: self.place_text, pygame.K_l: self.place_text}
 
     def press(self, key: int) -> None:
         if key in BUTTONS:

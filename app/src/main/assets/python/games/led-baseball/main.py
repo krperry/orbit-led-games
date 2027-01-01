@@ -4,20 +4,23 @@ import os
 import random
 import sys
 import time
-import webbrowser
+import webbrowser                        # noqa: F401 (tests replace it)
 from pathlib import Path
 
 import pygame
 
+import dialog
 import gamepad
 import sounds
+import speech
+import together
 from game import (BASES, FIELDERS, HALF, LIVE, OVER, PITCH, PITCHES,
                   READY, RUNNING, TEAMS, TROT, WALK, WINDUP, Game, Rules)
 from opponent import Opponent
 from picture import HEIGHT, KEYS, WIDTH, Picture
 
 NAME = "LED Baseball"
-VERSION = "1.2.0"                # keep the same as pyproject.toml
+VERSION = "1.4.0"                # keep the same as pyproject.toml
 # PyInstaller unpacks our files to the folder named by sys._MEIPASS.
 ASSETS = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "assets"
 SETTINGS = Path(os.environ.get("APPDATA", Path.home())) / NAME \
@@ -63,7 +66,8 @@ OPTIONS = {
     "Announcer volume": (VOLUMES, "100"),
     "Light brightness": (("dim", "regular", "bright"), "regular"),
     "High contrast": (ON_OFF, "off"),
-    "Full screen": (ON_OFF, "off")}
+    "Full screen": (ON_OFF, "off"),
+    **together.options()}                # for game controllers
 SPEEDS = {"half": 0.5, "three quarters": 0.75, "regular": 1.0,
           "one and a half": 1.5}
 RANGES = {"low": 0.6, "regular": 1.0, "high": 1.5}
@@ -83,8 +87,8 @@ PAGES = {
                  "Learn the sounds", "Sound quiz", "Practice guide"],
     "Settings": ["Sounds for blind players", "Game sounds", "Announcements",
                  "Speakers", "Volumes", "Pitch of the ball sounds",
-                 "Sound delay", "Display", "Opening announcement", REPLAY,
-                 RESTORE],
+                 "Sound delay", *together.options(), "Display",
+                 "Opening announcement", REPLAY, RESTORE],
     "Volumes": ["Master volume", "Original sounds volume", "Ball volume",
                 "Runner volume", "Fielder volume", "Menu volume",
                 "Announcer volume"],
@@ -112,7 +116,9 @@ READER_KEYS = CONTROL_KEYS + (
 # Many laptops need Fn for the F keys, so H does the same as F1.
 SAME_KEYS = {pygame.K_h: pygame.K_F1, pygame.K_KP_ENTER: pygame.K_RETURN}
 RUN_KEYS = (pygame.K_r, pygame.K_RIGHT)
-BUTTONS = {pygame.K_p: "pitch", pygame.K_SPACE: "hit", pygame.K_r: "run",
+PITCH_KEYS = pygame.K_t, pygame.K_p
+BUTTONS = {pygame.K_t: "pitch", pygame.K_p: "pitch",
+           pygame.K_SPACE: "hit", pygame.K_r: "run",
            pygame.K_RIGHT: "run", pygame.K_s: "score",
            pygame.K_RETURN: "score"}
 
@@ -120,10 +126,10 @@ HELP = [
     "You bat and run the bases. The computer pitches and plays the field. "
     "Visitor bats first, then Home. Two people can take turns, or one can "
     "play both teams.",
-    "Press P to pitch. After about 2 seconds the ball comes. You hear a "
-    "quick run of rising notes. The first five are the ball on its way. Then "
-    "the notes jump up. The next three are the strike zone. A low thud is "
-    "the catcher's glove.",
+    "Press T to pitch, or throw. After about 2 seconds the ball comes. You "
+    "hear a quick run of rising notes. The first five are the ball on its "
+    "way. Then the notes jump up. The next three are the strike zone. A low "
+    "thud is the catcher's glove.",
     "Press the Space bar to swing when the ball is in the strike zone. Too "
     "soon or too late is a strike. If you do not swing, the computer calls a "
     "ball or a strike.",
@@ -147,9 +153,9 @@ HELP = [
     "Three outs end your turn. Press Enter to start the next half inning. "
     "Enter is the SCORE key of the handheld. A classic game has five innings "
     "and can end in a tie.",
-    "To ask about the game at any time: S for the score, C for the count, B "
-    "for the bases, I for the inning, G for everything, K for batting "
-    "numbers, and T to hear the last message again.",
+    "To ask about the game at any time: S for the score and the inning, C for "
+    "the count, B for the bases, G for everything, and K for batting numbers. "
+    "Grave, the key above Tab, says the last message again.",
     "Escape stops the game and opens the game menu. F1 or H tells you what "
     "to do now. Press it again for the full help in your web browser.",
 ]
@@ -167,7 +173,7 @@ GUIDE = [
     "there can be a triple or a home run.",
     "When half speed is easy, choose three quarters, then regular. Use "
     "Practice pitch to work on one kind of pitch.",
-    "In Base running practice every pitch is a hit. Press P, then hold R. "
+    "In Base running practice every pitch is a hit. Press T, then hold R. "
     "Listen to how fast the steps come, and stop on a base before the low "
     "beat ends.",
     "The Sound quiz plays a sound and gives you four answers.",
@@ -190,57 +196,54 @@ def base_name(place):
     return "home" if BASES[place] == "home" else f"{BASES[place]} base"
 
 
-def make_speaker():
-    """Speak through JAWS, NVDA or another reader, or Windows speech.
-
-    Returns three functions: speak, whether a screen reader is running (as
-    opposed to plain Windows speech), and be quiet.
-    """
-    try:
-        from accessible_output2.outputs.auto import Auto
-        auto = Auto()
-
-        def reader_running():
-            output = auto.get_first_available_output()
-            return output is not None and output.name != "sapi5"
-
-        def hush():
-            output = auto.get_first_available_output()
-            if hasattr(output, "silence"):
-                output.silence()
-        return auto.speak, reader_running, hush
-    except Exception as error:
-        print("No speech available:", error, file=sys.stderr)
-        return ((lambda text, interrupt=True: print(text)), lambda: False,
-                lambda: None)
+def fill_menus():
+    """Alone, the game has lines for updates and reports. In the pack, the
+    pack has them."""
+    alone = together.alone()
+    lines = together.CHECK, together.REPORT, together.FOLDER, together.LOOK
+    for page in ("Main menu", "Help", "Settings"):
+        PAGES[page] = [line for line in PAGES[page] if line not in lines]
+    OPTIONS.pop(together.LOOK, None)
+    if alone:
+        PAGES["Main menu"] += [together.CHECK]
+        PAGES["Help"] += [together.REPORT, together.FOLDER]
+        OPTIONS.update(together.look_option())
+        PAGES["Settings"].insert(-1, together.LOOK)
 
 
-def load_options():
-    """The saved choices. Anything missing or senseless gets its default."""
+def load_saved():
     try:
         saved = json.loads(SETTINGS.read_text())
     except (OSError, ValueError):
         saved = {}
-    if not isinstance(saved, dict):
-        saved = {}
-    return {name: saved[name] if saved.get(name) in values else default
-            for name, (values, default) in OPTIONS.items()}
+    return saved if isinstance(saved, dict) else {}
+
+
+def load_options():
+    """The saved choices. Anything missing or senseless gets its default."""
+    saved = load_saved()
+    follow, _ = together.open_choices(saved)
+    found = {name: saved[name] if saved.get(name) in values else default
+             for name, (values, default) in OPTIONS.items()}
+    return {**found, **{name: value for name, value in follow.items()
+                        if name in found}}
 
 
 def save_options(chosen):
-    try:
-        SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-        SETTINGS.write_text(json.dumps(chosen, indent=1))
-    except OSError:
-        pass                             # it still works for this session
+    together.save_file(SETTINGS, chosen)
 
 
 class App:
     def __init__(self, speak=None, reader=lambda: True, hush=lambda: None,
                  rng=None):
-        pygame.mixer.pre_init(sounds.RATE, -16, 2, 256)
-        pygame.init()
+        self.sound_ok = together.open_sound(sounds.RATE, -16, 2, 256)
+        pygame.display.init()            # not pygame.init(), which would
+        pygame.font.init()               # look for game controllers
+        fill_menus()
+        self.extras = together.Extras(
+            self, NAME, VERSION, "led-baseball") if together.alone() else None
         self.chosen = load_options()
+        self.own = together.open_choices(load_saved())[1]
         self.rng = rng or random.Random()
         self.open_window()
         self.screen = pygame.Surface((WIDTH, HEIGHT))
@@ -250,7 +253,7 @@ class App:
         self.drawn = None                # what the window shows now
         self.pressed = {}                # keys to light up, and how long
         self.speaker, self.reader_running, self.hush = (
-            (speak, reader, hush) if speak else make_speaker())
+            (speak, reader, hush) if speak else speech.make_speaker())
         self.waves = {}
         pygame.mixer.set_num_channels(8)
         pygame.mixer.set_reserved(8)
@@ -277,7 +280,8 @@ class App:
         # window title first. The menu speaks when the announcer is done.
         self.welcome = pygame.mixer.Sound(str(ASSETS / "welcome.wav"))
         self.welcome_wait = 1.5
-        self.welcoming = self.is_on("Opening announcement")
+        self.welcoming = self.is_on("Opening announcement") \
+            and self.sound_ok
         if not self.welcoming:
             self.greet(1.0)              # after the window title
 
@@ -285,15 +289,16 @@ class App:
         if self.is_on("Full screen"):
             self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
             return
-        desktop = pygame.display.get_desktop_sizes()[0]
+        desktop = together.screen_size()
         height = min(HEIGHT, int(desktop[1] * 0.86))
         self.window = pygame.display.set_mode(
             (height * WIDTH // HEIGHT, height), pygame.RESIZABLE)
 
     # ---- the opening announcement ----------------------------------------
     def greet(self, wait):
-        self.say_later(wait, f"{NAME}. Use Up and Down Arrow, then Enter. "
-                       + self.page_items()[0])
+        trouble = "" if self.sound_ok else together.NO_SOUND
+        self.say_later(wait, f"{NAME}. {trouble}Use Up and Down Arrow, "
+                       "then Enter. " + self.page_items()[0])
 
     def stop_welcome(self):
         self.welcoming = False
@@ -313,6 +318,14 @@ class App:
     def is_on(self, name):
         return self.chosen[name] == "on"
 
+    def extras_on(self, name):
+        """The same, for together.py and gamepad.py."""
+        value = self.chosen.get(name) or together.plain_values()[name]
+        return value == "on"
+
+    def keep_options(self):
+        save_options(together.to_save(self.chosen, self.own, load_saved()))
+
     @property
     def indicators(self):
         return self.is_on("Sounds for blind players")
@@ -325,7 +338,9 @@ class App:
 
     def set_option(self, name, value):
         self.chosen[name] = value
-        save_options(self.chosen)
+        if name in together.plain_values():
+            self.own.add(name)           # it stops following the pack
+        self.keep_options()
         if name == "Full screen":
             self.open_window()
         self.drawn = None
@@ -583,7 +598,7 @@ class App:
         text = self.inning_text()
         if not self.human_bats:
             return f"{text} The computer bats. Listen."
-        return f"{text} Press P to pitch."
+        return f"{text} Press T to pitch."
 
     def everything_text(self):
         g = self.game
@@ -629,8 +644,8 @@ class App:
             return ("The computer is at bat. You can press S, C, B or G to "
                     "follow the game.")
         if g.state == READY:
-            return ("Press P to pitch. Then press the Space bar when the "
-                    "ball reaches the strike zone, on the high notes.")
+            return ("Press T to pitch. Then press the Space bar when the ball "
+                    "reaches the strike zone, on the high notes.")
         if g.state in (WALK, TROT):
             return ("Hold R, or Right Arrow, until your runners stop. "
                     "Nobody can put you out.")
@@ -651,7 +666,7 @@ class App:
             return "Enter: next half inning"
         if not self.human_bats:
             return "The computer is at bat"
-        return {READY: "P: pitch", WINDUP: "Get ready to swing",
+        return {READY: "T: pitch", WINDUP: "Get ready to swing",
                 PITCH: "Space: swing", LIVE: "Hold R: run",
                 WALK: "Hold R: walk to first base",
                 TROT: "Hold R: run the bases"}.get(state, "")
@@ -682,7 +697,7 @@ class App:
         self.speak(text, reader=True)
 
     def open_help_page(self):
-        if not webbrowser.open((ASSETS / "help.html").as_uri()):
+        if not together.open_page((ASSETS / "help.html").as_uri()):
             self.say("Could not open the web browser. Choose Help in the "
                      "main menu.", reader=True)
 
@@ -722,7 +737,7 @@ class App:
             self.show_help()
             return
         self.tip = ""
-        if key == pygame.K_t:
+        if key == pygame.K_BACKQUOTE:
             self.say(self.message)
         elif self.page == "game":
             self.game_key(key)
@@ -747,7 +762,8 @@ class App:
             self.press_score()
         elif key == pygame.K_s:          # only tells; never starts anything
             self.show_score = 2.0
-            self.say(self.score_text(), always=False)
+            self.say(f"{self.score_text()} {self.inning_text()}",
+                     always=False)
         elif key == pygame.K_c:
             self.say(f"{self.count_text()} {plural(g.outs, 'out')}.")
         elif key == pygame.K_b:
@@ -758,10 +774,10 @@ class App:
             self.say(self.everything_text())
         elif key == pygame.K_k:
             self.say(self.numbers_text())
-        elif key in (pygame.K_p, pygame.K_SPACE, *RUN_KEYS):
+        elif key in (*PITCH_KEYS, pygame.K_SPACE, *RUN_KEYS):
             if not self.human_bats or g.state in (HALF, OVER):
                 self.play("menu", "not_now")
-            elif key == pygame.K_p:
+            elif key in PITCH_KEYS:
                 if g.state == READY:
                     self.be_quiet()
                     g.pitch()
@@ -859,6 +875,8 @@ class App:
                 line = self.option_text(line)
             elif line == SWITCH:
                 line = f"Switch to PRO {3 - self.game.pro}"
+            elif self.extras:
+                line = self.extras.words(line)
             items.append(line)
         return items
 
@@ -914,7 +932,8 @@ class App:
             "Leave the game": self.leave_game,
             "Full help page": self.open_help_page,
             REPLAY: self.replay_welcome,
-            RESTORE: self.restore}
+            RESTORE: self.restore,
+            **(self.extras.actions() if self.extras else {})}
         if line in starts:
             starts[line]()
         elif line in OPTIONS and OPTIONS[line][0] == ON_OFF:
@@ -935,7 +954,11 @@ class App:
     def restore(self):
         self.chosen = {name: default
                        for name, (_, default) in OPTIONS.items()}
-        save_options(self.chosen)
+        self.own.clear()
+        self.chosen.update({name: value for name, value in
+                            together.start_values().items()
+                            if name in OPTIONS})
+        self.keep_options()
         self.open_window()
         self.drawn = None
         self.say("All settings are back to their defaults.", always=True)
@@ -1080,7 +1103,7 @@ class App:
             return
         for name, (rect, _, _) in KEYS.items():
             if rect.collidepoint(x, y):
-                self.key({"score": pygame.K_RETURN, "pitch": pygame.K_p,
+                self.key({"score": pygame.K_RETURN, "pitch": pygame.K_t,
                           "hit": pygame.K_SPACE, "run": pygame.K_r}[name])
 
     # ---- time ------------------------------------------------------------
@@ -1162,7 +1185,7 @@ class App:
             self.running = False
         elif event.type == pygame.KEYDOWN:
             if not event.mod & pygame.KMOD_ALT:   # Alt+F4, Alt+Tab
-                self.key(event.key)
+                self.key(dialog.key_of(event))
         elif event.type == pygame.KEYUP:
             self.key_up(event.key)
         elif event.type == pygame.MOUSEBUTTONDOWN:
@@ -1246,5 +1269,4 @@ def self_test(path):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
         sys.exit(self_test(sys.argv[2]))
-    gamepad.install("led-baseball")
-    App().run()
+    together.run(App, NAME, VERSION, "led-baseball")

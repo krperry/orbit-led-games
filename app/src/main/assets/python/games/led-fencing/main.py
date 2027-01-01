@@ -45,10 +45,10 @@ HELP = [
     "The lower zone is a growl, the middle one a clear tone, and the upper "
     "one a trembling whistle. Your opponent changes zones too, and you hear "
     "it.",
-    "To ask: S for the score, L for the gap, E for energy, P for what both "
+    "To ask: S for the score, D for the gap, E for energy, G for what both "
     "are doing, T for the time, and K for numbers.",
-    "Backspace says the last message again. Escape stops the bout. F1 tells "
-    "you what to do now.",
+    "Backspace or Grave, the key above Tab, says the last message again. "
+    "Escape stops the bout. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Start with Learn the sounds. Know the ring of the metal, the smooth "
@@ -68,7 +68,7 @@ GUIDE = [
 
 
 class App(Bout):
-    NAME, VERSION = "LED Fencing", "1.3.0"
+    NAME, VERSION = "LED Fencing", "1.5.0"
     GAME = Game
     FIELD, TOUCH = "piste", "touch"
     ACTIONS = ("fast touch", "long touch")
@@ -105,7 +105,7 @@ class App(Bout):
         "standard": "Best win against the computer: by {} points",
         "challenge": "Best win in a challenging match: by {} points"}
     HINT = ("Left, Right: walk   Space: fast   Z: long   X: defend   C: step "
-            "away   L: where   F1: help")
+            "away   D: where   F1: help")
 
     def __init__(self, **more):
         super().__init__(panel=Piste, **more)

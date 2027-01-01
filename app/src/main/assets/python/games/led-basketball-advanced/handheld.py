@@ -7,6 +7,7 @@ from fields import FieldPlay
 from players import ACT
 from shell import plural
 
+THROW = pygame.K_t, pygame.K_p          # the left hand is free for the first one
 SPEED = "Speed"
 KINDS = {pygame.K_1: MAN, pygame.K_2: ZONE, pygame.K_3: PRESS,
          pygame.K_KP1: MAN, pygame.K_KP2: ZONE, pygame.K_KP3: PRESS}
@@ -19,8 +20,8 @@ REASONS = {"out": "The pass goes out.", "stolen": "Intercepted.",
 
 class PlayOriginal(FieldPlay):
     TOPIC, RECORD = "The original game", "original"
-    HINT = ("Arrows: one step   P: pass   Space: shoot   1, 2, 3: defense   "
-            "S: score   T: time   D: defenders   F1: help")
+    HINT = ("Arrows: one step   T: pass   Space: shoot   1, 2, 3: defense   "
+            "S: score   C: time   D: defenders   F1: help")
     HELP = [
         "This plays like Mattel's Basketball 2 of 1979. The court has seven "
         "columns and five rows, and the basket is over the middle of the "
@@ -31,10 +32,9 @@ class PlayOriginal(FieldPlay):
         "told which.",
         "One press of an arrow is one step. Press two arrows together for a "
         "diagonal step, or use Home, End, Page Up and Page Down.",
-        "P passes straight or diagonally toward your team-mate. If he is on "
-        "that line the ball gets to him, and you go on with him. A "
-        "defender on the way takes the ball, but not one right beside "
-        "you.",
+        "T passes straight or diagonally toward your team-mate. If he is on "
+        "that line the ball gets to him, and you go on with him. A defender "
+        "on the way takes the ball, but not one right beside you.",
         "Space shoots. The ball can go in from 17 places. Your step has a "
         "second, high note there. A defender on the way blocks the shot, "
         "and the first one at the loose ball has it. Two quick bells mean "
@@ -54,11 +54,11 @@ class PlayOriginal(FieldPlay):
         "will get there."]
     KEYS = [("Arrows", "One step; two together for a diagonal"),
             ("Home, End, Page Up and Page Down", "One diagonal step"),
-            ("P", "Pass"), ("Space or Enter", "Start, shoot, free throw"),
+            ("T", "Pass"), ("Space or Enter", "Start, shoot, free throw"),
             ("1, 2 and 3", "Your defense: man to man, zone or press"),
-            ("S", "Score"), ("T", "Time, and the 24 seconds"),
+            ("S", "Score"), ("C", "Time, and the 24 seconds"),
             ("D", "Where the defenders are"),
-            ("L", "Where you are, and what a shot is worth"),
+            ("W", "Where you are, and what a shot is worth"),
             ("B", "Where your team-mate is")]
     BEAT = 0.16
     open_said = False
@@ -69,8 +69,9 @@ class PlayOriginal(FieldPlay):
 
     # ---- keys ------------------------------------------------------------
     def questions(self):
-        return {pygame.K_s: self.scores_text, pygame.K_t: self.time_text,
+        return {pygame.K_s: self.scores_text, pygame.K_c: self.time_text,
                 pygame.K_d: self.where_text, pygame.K_l: self.my_text,
+                pygame.K_w: self.my_text,
                 pygame.K_b: self.mate_text}
 
     def press(self, key):
@@ -89,7 +90,7 @@ class PlayOriginal(FieldPlay):
             self.app.be_quiet()
         if self.arrow(key):
             return
-        if key == pygame.K_p:
+        if key in THROW:
             g.throw()
         elif key in ACT:
             if g.state == READY:
@@ -254,7 +255,7 @@ class PlayOriginal(FieldPlay):
         who = "" if self.alone else f"{self.name(g.team)}: "
         text = {READY: "start with an arrow.",
                 FOUL: "press Space for the free throw.",
-                LIVE: "P passes, and Space shoots.",
+                LIVE: "T passes, and Space shoots.",
                 LOOSE: "run to the ball!",
                 PASS: "the ball is in the air.",
                 SHOT: "the ball is in the air."}[g.state]

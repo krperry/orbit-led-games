@@ -38,9 +38,9 @@ HELP = [
     "one integrity. At zero the station is lost.",
     "A mission has eight waves. Between waves you rest, one hit is repaired, "
     "and nothing comes until you press Enter.",
-    "S tells score and wave, E energy and shields, H integrity, L what is "
-    "coming and where, and Backspace the last message. Escape stops the "
-    "game. F1 tells you what to do now.",
+    "S tells score and wave, E energy, shields and integrity, D what is "
+    "coming and where, and Backspace or Grave, the key above Tab, the last "
+    "message. Escape stops the game. F1 tells you what to do now.",
 ]
 GUIDE = [
     "In Practice nothing can destroy the station. Start with One at a time.",
@@ -56,7 +56,7 @@ GUIDE = [
 
 class App(OriginalFirst, Shell):
     NAME = "LED Space Defense"
-    VERSION = "1.4.0"                    # keep the same as pyproject.toml
+    VERSION = "1.6.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "thing0": "Approach volume", "thing1": "Approach volume",
         "thing2": "Approach volume", "thing3": "Approach volume",
@@ -109,7 +109,7 @@ class App(OriginalFirst, Shell):
                                    ("endless", "Endless watch"))
                for level in LEVELS}}
     HINT = ("Arrows: move   Space: pulse   Shift: shield   S: score   "
-            "E: energy   H: integrity   L: scan   F1: help")
+            "E: energy and integrity   D: scan   F1: help")
     game: Game | None
 
     def __init__(self, **more):
@@ -181,10 +181,12 @@ class App(OriginalFirst, Shell):
         elif key == pygame.K_RETURN and g.state == OVER:
             self.leave_game()
             return
-        elif key in (pygame.K_s, pygame.K_e, pygame.K_h, pygame.K_l):
+        elif key in (pygame.K_s, pygame.K_e, pygame.K_h, pygame.K_d,
+                     pygame.K_l):
             self.say({pygame.K_s: self.score_text,
-                      pygame.K_e: self.energy_text,
+                      pygame.K_e: self.power_text,
                       pygame.K_h: self.integrity_text,
+                      pygame.K_d: self.scan_text,
                       pygame.K_l: self.scan_text}[key]())
         self.show_events()
 
@@ -339,6 +341,9 @@ class App(OriginalFirst, Shell):
         shield = ("The shield is up." if g.shield else
                   f"{plural(g.shields, 'shield')}.")
         return f"Energy {g.energy} of {g.most_energy}. {shield}"
+
+    def power_text(self):
+        return f"{self.energy_text()} {self.integrity_text()}"
 
     def integrity_text(self):
         g = self.game

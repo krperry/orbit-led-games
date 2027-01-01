@@ -14,6 +14,7 @@ from handheld import Handheld
 from picture import Pitch
 from shell import LEARN, QUIZ, VOLUMES, Shell, plural
 
+TAKE = pygame.K_f, pygame.K_p          # the left hand is free for the first one
 DELAYS = ("none", "50", "100", "150", "200", "250", "300")
 KEEP, QUICK = "you keep goal", "quick"
 ONE, TWO = "you and the computer", "two players"
@@ -40,7 +41,7 @@ HELP = [
     "beside you is about to take the ball. Step away at once.",
     "Tap the Space bar to push the ball ahead, the way you last moved. It "
     "rolls 3 squares and flutters. Without the ball you run faster. Run onto "
-    "it, or press P when it is beside you.",
+    "it, or press F, for fetch, when it is beside you.",
     "A defender who gets to the loose ball takes it. A shot that hits a "
     "defender flies off to the side. If it leaves the pitch, you get a "
     "kick-in there.",
@@ -52,10 +53,10 @@ HELP = [
     "to shoot. The kick is followed by the note of the part it flies to. "
     "Move there with Up or Down Arrow.",
     "To ask: S for the score, T for the time, G for the goal and the "
-    "goalkeeper, D for the defenders, L for you and the ball, and K for "
+    "goalkeeper, D for the defenders, W for you and the ball, and K for "
     "numbers.",
-    "Backspace says the last message again. Escape stops the game. F1 tells "
-    "you what to do now.",
+    "Backspace or Grave, the key above Tab, says the last message again. "
+    "Escape stops the game. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Start with Learn the sounds. Know the notes of the seven rows, and of "
@@ -87,7 +88,7 @@ def or_original(method):
 
 class App(GameMenu, Shell):
     NAME = "LED Soccer"
-    VERSION = "1.4.0"                    # keep the same as pyproject.toml
+    VERSION = "1.6.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "player": "Player volume", "defender 0": "Defender volume",
         "defender 1": "Defender volume", "defender 2": "Defender volume",
@@ -147,7 +148,7 @@ class App(GameMenu, Shell):
         "easy": "Most goals in an easy game: {}",
         "challenge": "Most goals in a challenge game: {}"}
     HINT = ("Arrows: move   Hold Space: shoot   Tap: push   X: aim   "
-            "P: take the ball   F1: help")
+            "F: take the ball   F1: help")
     NEW_HINT = HINT
     game: Game | None
     original: Handheld | None = None     # set while the original is played
@@ -240,6 +241,7 @@ class App(GameMenu, Shell):
         g = self.game
         ask = {pygame.K_s: self.score_text, pygame.K_t: self.clock_text,
                pygame.K_g: self.goal_text, pygame.K_d: self.defenders_text,
+               pygame.K_w: self.place_text,
                pygame.K_l: self.place_text, pygame.K_k: self.numbers_text}
         arrows = self.ways()
         if key in ask:
@@ -250,7 +252,7 @@ class App(GameMenu, Shell):
             if key in (pygame.K_RETURN, pygame.K_SPACE):
                 self.leave_game()
         elif key not in (*arrows, pygame.K_SPACE, pygame.K_RETURN,
-                         pygame.K_p, pygame.K_x):
+                         *TAKE, pygame.K_x):
             return
         elif g.computer_has_ball:
             self.keep_goal(key)
@@ -274,7 +276,7 @@ class App(GameMenu, Shell):
                 g.hold(arrows[key])
         elif key == pygame.K_SPACE:
             g.press_kick()
-        elif key == pygame.K_p:
+        elif key in TAKE:
             g.reach_ball()
         self.show_events()
 
@@ -703,7 +705,7 @@ class App(GameMenu, Shell):
             READY: "Press the Space bar to start.",
             METER: "Up and Down Arrow change your aim. Let go of the Space "
                    "bar on the note with a bell in it.",
-            LOOSE: "Run to the fluttering ball with the arrow keys. P takes "
+            LOOSE: "Run to the fluttering ball with the arrow keys. F takes "
                    "it when it is beside you.",
         }.get(g.state, (
             "Listen to the goalkeeper. Aim at another part of the goal with "

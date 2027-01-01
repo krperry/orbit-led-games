@@ -19,11 +19,26 @@ DIGITS = {**{pygame.K_0 + i: i for i in range(10)},
               pygame.K_KP8, pygame.K_KP9))}}
 ARROWS = {pygame.K_UP: (1, 0), pygame.K_DOWN: (-1, 0),
           pygame.K_LEFT: (0, -1), pygame.K_RIGHT: (0, 1)}
+CORNERS = {pygame.K_HOME: pygame.K_UP, pygame.K_END: pygame.K_DOWN}
+
+
+def far_ways(key) -> list[int]:
+    """The arrows that a jump follows to the edge: Control with an arrow
+    follows one, Home and End two, into a corner."""
+    control = pygame.key.get_mods() & pygame.KMOD_CTRL
+    if key in CORNERS:
+        return [CORNERS[key], pygame.K_RIGHT if control else pygame.K_LEFT]
+    return [key] if control and key in ARROWS else []
 
 
 class PlayBoard(Play):
     """The board, the four digits and the words that all games share."""
     KEYS = [("Arrow keys", "Go one square, also over the blank ones"),
+            ("Control with an arrow key",
+             "Go to the end of the row or column"),
+            ("Home and End", "The top left corner, and the bottom left corner"),
+            ("Control with Home and End",
+             "The top right corner, and the bottom right corner"),
             ("0 to 9", "Type the numbers of the squares"),
             ("T or Minus", "To: after a number with one digit"),
             ("Space", "Pick up a man, and on another square put it down"),
@@ -191,7 +206,9 @@ class PlayBoard(Play):
     # ---- keys ------------------------------------------------------------
     def press(self, key):
         g = self.game
-        if key in ARROWS:
+        if ways := far_ways(key):
+            self.jump(ways)
+        elif key in ARROWS:
             self.look(*ARROWS[key])
         elif self.thinking():
             return
@@ -237,6 +254,22 @@ class PlayBoard(Play):
         row, column = row + up, column + right
         if not (0 <= row < self.size and 0 <= column < self.size):
             self.app.play("keys", "edge")
+            return
+        self.focus = self.turned(row, column)
+        self.show_focus()
+
+    def jump(self, ways):
+        """To the edge of the board in each of these ways, also if a blank
+        square is there."""
+        row, column = here = self.turned(*self.focus)
+        last = self.size - 1
+        for up, right in (ARROWS[way] for way in ways):
+            row = row if not up else last if up > 0 else 0
+            column = column if not right else last if right > 0 else 0
+        if (row, column) == here:
+            self.app.play("keys", "edge")
+            self.say(self.blank_text() if self.cursor is None
+                     else self.square_text(self.cursor))
             return
         self.focus = self.turned(row, column)
         self.show_focus()

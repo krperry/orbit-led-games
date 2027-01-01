@@ -135,8 +135,10 @@ class Bout(GameMenu, Shell):
     # ---- keys ------------------------------------------------------------
     def game_key(self, key):
         g = self.game
-        ask = {pygame.K_s: self.score_text, pygame.K_l: self.place_text,
-               pygame.K_e: self.energy_text, pygame.K_p: self.doing_text,
+        ask = {pygame.K_s: self.score_text, pygame.K_d: self.place_text,
+               pygame.K_l: self.place_text,
+               pygame.K_e: self.energy_text, pygame.K_g: self.doing_text,
+               pygame.K_p: self.doing_text,
                pygame.K_t: self.clock_text, pygame.K_k: self.numbers_text}
         if key in (self.LOWER, self.HIGHER):
             if g.zones and g.state != OVER:

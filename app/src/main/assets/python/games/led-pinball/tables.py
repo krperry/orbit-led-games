@@ -16,7 +16,7 @@ OPTIONS = {PACE: (tuple(SPEEDS), "regular"),
 
 class PlayTable(PlayBall):
     TOPIC = "The new tables"
-    HINT = ("Left, Right: flippers   Space: shooter   P: stop   S: score   "
+    HINT = ("Left, Right: flippers   Space: shooter   F: stop   S: score   "
             "T: what is lit   W: where   F1: help")
     HELP = [
         "On these tables the ball rolls and bounces. Hold Space and let go "
@@ -38,8 +38,8 @@ class PlayTable(PlayBall):
         "In the time game you have two minutes and as many balls as you "
         "need. In the practice slow balls fall on the flippers, and you "
         "hear if you pressed early or late.",
-        "P stops the ball at any time and tells the table. P again counts "
-        "you in and goes on."]
+        "F, for freeze, stops the ball at any time and tells the table. F "
+        "again counts you in and goes on."]
     KEYS = PlayBall.KEYS
 
     def setup(self, table="Comet", seconds=0, practice=False):

@@ -62,8 +62,8 @@ HELP = [
     "with more points wins the round.",
     "The computer boxes at levels 1 to 4 as an amateur and 5 to 8 as a pro. "
     "It gets better when you win, and easier when you lose a round.",
-    "To ask: S for the score, L for where both of you are, P for what both "
-    "are doing, T for the time, and G for everything.",
+    "To ask: S for the score, D for where both of you are, T for the time, "
+    "and G for everything, also what both are doing.",
     "With two boxers, player 1 uses the arrows, Period to punch and Comma to "
     "block. Player 2 uses W, A, S and D, F to punch and G to block, and sees "
     "the ring from the other end. High bells are for player 1, and low bells "
@@ -81,7 +81,7 @@ def points(number: float) -> str:
 
 class Handheld(Base):
     """The part of the app that plays the original game."""
-    HINT = ("Arrows: step   Space: punch   Hold X: block   L: where   "
+    HINT = ("Arrows: step   Space: punch   Hold X: block   D: where   "
             "S: score   F1: help")
     BUSY = (SIGNAL, LIVE, COUNT)
 
@@ -105,7 +105,8 @@ class Handheld(Base):
         if self.two:
             return dict(zip((pygame.K_1, pygame.K_2, pygame.K_3,
                              pygame.K_4), asks))
-        return {pygame.K_s: asks[0], pygame.K_l: asks[1],
+        return {pygame.K_s: asks[0], pygame.K_d: asks[1],
+                pygame.K_l: asks[1],
                 pygame.K_p: asks[2], pygame.K_t: asks[3],
                 pygame.K_g: lambda: " ".join(ask() for ask in asks)}
 

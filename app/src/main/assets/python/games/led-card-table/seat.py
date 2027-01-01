@@ -65,6 +65,7 @@ def seated(app_class: type, table: Any, wishes: dict) -> type:
 
     import players
     import shell
+    import together
     shared = dict(wishes.get("settings", {}))    # the table's settings
     ours = {OPENING: "off"}              # only for now, and never saved
     own: dict[str, str] = {}             # what the game itself had saved
@@ -119,12 +120,17 @@ def seated(app_class: type, table: Any, wishes: dict) -> type:
                 self.tell("setting", name, value)
             super().set_option(name, value)
 
+        def keep_own(self, name):
+            if name not in shared:       # or else it is the table's
+                super().keep_own(name)
+
         def restore(self):
             ours.clear()
             own.clear()
+            values = together.start_values()
             for name in shared:
                 if name in self.options:
-                    shared[name] = self.options[name][1]
+                    shared[name] = values.get(name, self.options[name][1])
                     self.tell("setting", name, shared[name])
             super().restore()
 
@@ -202,7 +208,7 @@ def seated(app_class: type, table: Any, wishes: dict) -> type:
 
         def wait_for_word(self) -> tuple:
             while True:
-                pygame.event.pump()
+                pygame.event.pump()      # also tells the log we are alive
                 if pygame.event.peek(pygame.QUIT):
                     return ("close",)
                 try:
@@ -258,8 +264,7 @@ def play(folder: str, arguments: list[str]) -> int:
             json.dumps(describe(app_class), indent=1) + "\n",
             encoding="utf-8", newline="\n")
         return 0
-    import gamepad                       # only now, as the game may have it
-    gamepad.install(folder)
+    import together                      # only now, as the game may have it
     table, wishes = NoTable(), {}
     if ADDRESS in os.environ:
         table = Client(os.environ.pop(ADDRESS),
@@ -267,5 +272,6 @@ def play(folder: str, arguments: list[str]) -> int:
         wishes = table.recv()
     silent = {"speak": lambda text, interrupt=True: None} \
         if wishes.get("silent") else {}  # the tests must not talk
-    seated(app_class, table, wishes)(**silent).run()
+    together.run(lambda: seated(app_class, table, wishes)(**silent),
+                 app_class.NAME, app_class.VERSION, folder)
     return 0

@@ -48,9 +48,9 @@ HELP = [
     "Hooks can be turned on in a custom game. Press A or D up to three times "
     "early in the roll to bend the ball to the left or right.",
     "To ask: P for the pins that stand, with their notes. S for the score, F "
-    "for every frame, G for everything, and K for numbers. Backspace says "
-    "the last message again. Escape stops the game. F1 tells you what to do "
-    "now.",
+    "for every frame, G for everything, and K for numbers. Backspace or "
+    "Grave, the key above Tab, says the last message again. Escape stops the "
+    "game. F1 tells you what to do now.",
 ]
 PIN_MAP = [
     "The pins stand in a triangle that points at you. Pin 1 is in front, in "
@@ -87,7 +87,7 @@ def side_text(aim):
 
 class App(OriginalFirst, Shell):
     NAME = "LED Bowling"
-    VERSION = "1.4.0"                    # keep the same as pyproject.toml
+    VERSION = "1.6.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "aim": "Aim and power volume", "ball": "Ball volume",
         "pins 0": "Pin volume", "pins 1": "Pin volume",
@@ -114,6 +114,7 @@ class App(OriginalFirst, Shell):
         "Hooks": (ON_OFF, "on"),
         "Bumpers instead of gutters": (ON_OFF, "off"),
         "Pins to practice": (tuple(LEAVES), "all common spares"),
+        handheld.SIDES: (ON_OFF, "on"),
         "Sound delay": (DELAYS, "none"),
         "Aim and power volume": (VOLUMES, "80"),
         "Ball volume": (VOLUMES, "80"),
@@ -122,7 +123,7 @@ class App(OriginalFirst, Shell):
     PAGES = {
         DRILLS: [
             "Full rack", "Spares", "Pins to practice", "Practice guide"],
-        "Settings": ["Sound delay"],
+        "Settings": [handheld.SIDES, "Sound delay"],
         "Help": [
             LEARN, QUIZ, "How to play", HOW_EXTENDED,
             "Where the pins are", "Full help page", "About"],
@@ -382,15 +383,9 @@ class App(OriginalFirst, Shell):
 
     # ---- words -----------------------------------------------------------
     def pins_text(self):
-        left = sorted(self.game.standing)
-        if len(left) == 10:
-            return "All ten pins stand."
-        if not left:
-            return "No pins stand."
-        if len(left) > 3:
-            return f"{len(left)} pins stand: {', '.join(map(str, left))}."
-        return " ".join(f"Pin {pin}, at {side_text(pin_aim(pin))}."
-                        for pin in left)
+        return handheld.pins_words(
+            self, self.game.standing,
+            lambda pin: f"at {side_text(pin_aim(pin))}")
 
     def turn_text(self):
         g = self.game

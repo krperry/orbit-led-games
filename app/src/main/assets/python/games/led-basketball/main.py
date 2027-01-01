@@ -44,9 +44,9 @@ HELP = [
     "You have 24 seconds to shoot. The last five seconds tick. After a score, "
     "a steal or a lost rebound, the other side has the ball.",
     "To ask during the game: S for the score, T for the shot clock, C for the "
-    "game clock, D for the defenders, L for where you are, B for the hoop, G "
-    "for everything, and K for shooting numbers. Backspace says the last "
-    "message again.",
+    "game clock, D for the defenders, W for where you are, B for the hoop, G "
+    "for everything, and K for shooting numbers. Backspace or Grave, the key "
+    "above Tab, says the last message again.",
     "Escape stops the game and opens the game menu. F1 tells you what to do "
     "now. Press it again for the full help in your web browser.",
 ]
@@ -55,7 +55,7 @@ GUIDE = [
     "Then open Shot meter. There are no defenders and no clock. Each time you "
     "start from a new place. Hold the Space bar, and let go on the bell. The "
     "game tells you how close you were.",
-    "In Empty court, walk around. Learn the notes of the five rows. Press L "
+    "In Empty court, walk around. Learn the notes of the five rows. Press W "
     "to check where you are, and B to hear the hoop.",
     "In One defender standing still, walk around the defender. Listen to how "
     "its buzz moves from one ear to the other. In mono, count the ticks.",
@@ -80,7 +80,7 @@ SPEED = "Speed"
 
 class App(GameMenu, Shell):
     NAME = "LED Basketball"
-    VERSION = "1.5.0"                    # keep the same as pyproject.toml
+    VERSION = "1.7.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "player": "Player volume", "defender 0": "Defender volume",
         "defender 1": "Defender volume", "defender 2": "Defender volume",
@@ -217,6 +217,7 @@ class App(GameMenu, Shell):
         g = self.game
         ask = {pygame.K_s: self.score_text, pygame.K_t: self.shot_clock_text,
                pygame.K_c: self.clock_text, pygame.K_d: self.defenders_text,
+               pygame.K_w: self.place_text,
                pygame.K_l: self.place_text, pygame.K_b: self.hoop_text,
                pygame.K_g: self.everything_text,
                pygame.K_k: self.numbers_text}

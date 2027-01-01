@@ -25,17 +25,17 @@ SHOT_WORDS = {"goal": "Goal!", "saved": "Saved.", "over": "Over the goal.",
 class PlayAdvanced(TeamPlay):
     TOPIC = "The new games"
     TWO_PLAYERS = ("match", "race", "penalties")
-    HINT = ("Arrows: run   P: pass   Hold Space: shoot, Up, Down: aim   "
+    HINT = ("Arrows: run   T: pass   Hold Space: shoot, Up, Down: aim   "
             "Tab: team-mate   S: score   F1: help")
     HELP = [
         "In these games the field has 13 columns and 9 rows, and you play "
         "with two or three team-mates. Hold the arrows to run. Home "
         "attacks to the right, and Visitor to the left.",
         "Your team-mates run ahead to free places. A bell tells where the "
-        "first one is, and two short notes the second one. The height is "
-        "the row, and the side is left or right of you. When a high note "
-        "rings with it, the pass is open. Tab changes the team-mate, and P "
-        "passes. Then you are the one who has the ball.",
+        "first one is, and two short notes the second one. The height is the "
+        "row, and the side is left or right of you. When a high note rings "
+        "with it, the pass is open. Tab changes the team-mate, and T passes. "
+        "Then you are the one who has the ball.",
         "To shoot, hold Space. Notes rise: the shot gets harder. Let go at "
         "a note with a bell in it. Too soon is too weak, and the last two "
         "lights go over the goal. While you hold it, Up and Down Arrow aim "
@@ -61,9 +61,9 @@ class PlayAdvanced(TeamPlay):
         "The option Offside adds a rule: you may not pass to a team-mate "
         "in the other half who is nearer the goal than you and all the "
         "defenders.",
-        "Two players: the one with the ball has the arrows, Space and P. "
-        "The other one defends with W, A, S and D, reaches with F, and "
-        "takes another defender with Q."]
+        "Two players: the one with the ball has the arrows, Space and T. The "
+        "other one defends with W, A, S and D, reaches with F, and takes "
+        "another defender with Q."]
     KEYS = [*TEAM_KEYS[:2],
             ("Up and Down Arrow, while you hold Space", "Aim"),
             *TEAM_KEYS[2:],
@@ -244,7 +244,7 @@ class PlayAdvanced(TeamPlay):
     def what_to_do(self):
         g = self.game
         if g.kind == "triangles" and g.state not in (OVER, READY):
-            return "Pass with P, before they get the ball."
+            return "Pass with T, before they get the ball."
         if g.you_keep and not self.mine and g.state != OVER:
             return "You are the goalkeeper. After the shot, go to its " \
                    "height with Up or Down Arrow."

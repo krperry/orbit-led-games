@@ -4,6 +4,10 @@ Run from anywhere, with numpy installed and ffmpeg on the PATH:
 
     python tools/update_games.py C:/repos/led-games [folder ...]
 
+    python tools/update_games.py --keep-sounds C:/repos/led-games [folder ...]
+
+The second one is for a change that makes no new sounds, such as of the keys.
+
 The Python files are copied without any change. Every sound comes from the
 game's own sounds.py, made here at 48000 samples a second. The app only plays
 them.
@@ -462,7 +466,7 @@ def pack(samples: bytes) -> bytes:
         wave.view(np.uint8).reshape(-1, 2).T.tobytes(), 9)
 
 
-def copy(folder: str, top: str) -> None:
+def copy(folder: str, top: str, keep_sounds: bool = False) -> None:
     source = Path(top) / folder
     target = PYTHON / "games" / folder
     for file in GAMES[folder]:
@@ -471,7 +475,8 @@ def copy(folder: str, top: str) -> None:
     if folder in CARDS:                  # what Card Table wants to know
         shutil.copyfile(source.parent / "led-card-table/games" / folder
                         / "table.json", target / "table.json")
-    (target / "sounds.json").unlink(missing_ok=True)
+    if not keep_sounds:
+        (target / "sounds.json").unlink(missing_ok=True)
 
 
 def update(folder: str, top: str) -> str:
@@ -494,9 +499,14 @@ def update(folder: str, top: str) -> str:
 
 
 if __name__ == "__main__":
+    keep = "--keep-sounds" in sys.argv
+    if keep:
+        sys.argv.remove("--keep-sounds")
     chosen = sys.argv[2:] or list(GAMES)
     for each in chosen:
-        copy(each, sys.argv[1])
+        copy(each, sys.argv[1], keep)
+    if keep:
+        sys.exit()
     with ProcessPoolExecutor(10, max_tasks_per_child=1) as pool:
         works = {each: pool.submit(update, each, sys.argv[1])
                  for each in chosen}

@@ -21,17 +21,17 @@ REASONS = {"intercepted": "The pass was intercepted.",
 class PlayAdvanced(TeamPlay):
     TOPIC = "The new games"
     TWO_PLAYERS = ("game", "race")
-    HINT = ("Arrows: run   P: pass   Hold Space: shoot   C: screen   "
+    HINT = ("Arrows: run   T: pass   Hold Space: shoot   C: screen   "
             "Tab: team-mate   S: score   F1: help")
     HELP = [
         "In these games you play with a team-mate on half a court of nine "
         "columns and seven rows. The basket is in the middle of the top "
         "row. Two or three defenders are against you. Hold the arrows to "
         "run.",
-        "Your team-mate runs to a free place. A bell tells where: its "
-        "height is the row, and its side is left or right of you. When a "
-        "second, high note rings with it, the pass is open. P passes. Then "
-        "you are the one who has the ball.",
+        "Your team-mate runs to a free place. A bell tells where: its height "
+        "is the row, and its side is left or right of you. When a second, "
+        "high note rings with it, the pass is open. T passes. Then you are "
+        "the one who has the ball.",
         "To shoot, hold Space. Notes rise. Let go at the note with a bell "
         "in it: it is right for your distance. Two quick bells tell you "
         "that a shot from here has a good chance. Each defender beside you "
@@ -53,9 +53,9 @@ class PlayAdvanced(TeamPlay):
         "Full game has four quarters, and overtime after a tie. In First "
         "to 21 there is no game clock. The practice has shots from "
         "anywhere, passes until one is stolen, and team play with screens.",
-        "Two players: the one with the ball has the arrows, Space and P. "
-        "The other one defends with W, A, S and D, reaches with F, and "
-        "takes another defender with Q."]
+        "Two players: the one with the ball has the arrows, Space and T. The "
+        "other one defends with W, A, S and D, reaches with F, and takes "
+        "another defender with Q."]
     KEYS = [*TEAM_KEYS[:3], ("C", "Call a screen"), *TEAM_KEYS[3:],
             ("G", "Where the basket is, and the chance of a shot")]
 
@@ -169,7 +169,7 @@ class PlayAdvanced(TeamPlay):
     def what_to_do(self):
         g = self.game
         if g.kind == "passing" and g.state not in (OVER, READY):
-            return "Pass with P, before they steal the ball."
+            return "Pass with T, before they steal the ball."
         return super().what_to_do()
 
     def draw(self, panel, surface):

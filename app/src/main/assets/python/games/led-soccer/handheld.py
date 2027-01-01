@@ -42,7 +42,7 @@ HELP = [
     "After a goal you go on from your corner. There are two halves of 45 "
     "minutes, and each takes 4 real minutes.",
     "To ask: S for the score, T for the time of this attack, C for the clock, "
-    "D for the defenders, L for your place and whether the way is clear, B "
+    "D for the defenders, W for your place and whether the way is clear, B "
     "for the ball or the goal, and G for everything. Before you start, Down "
     "Arrow also tells the score, as on the original.",
     "Options changes the speed, the blockers, the goalkeeper and the length. "
@@ -54,7 +54,7 @@ HELP = [
 
 class Handheld:
     """The part of the app that plays the original game."""
-    HINT = ("Arrows: move   Space: kick   L: place   D: defenders   "
+    HINT = ("Arrows: move   Space: kick   W: place   D: defenders   "
             "G: game   F1: help   Esc: menu")
 
     def __init__(self, app, seed: int) -> None:
@@ -79,6 +79,7 @@ class Handheld:
         app, g = self.app, self.game
         ask = {pygame.K_s: self.score_text, pygame.K_t: self.attack_text,
                pygame.K_c: self.clock_text, pygame.K_d: self.defenders_text,
+               pygame.K_w: self.place_text,
                pygame.K_l: self.place_text, pygame.K_b: self.ball_text,
                pygame.K_g: self.everything_text}
         if key in ask:

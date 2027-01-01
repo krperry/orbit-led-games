@@ -38,7 +38,7 @@ HELP = [
     "defense. At speed 2 it is twice as fast. Slow "
     "speed is not in the original.",
     "To ask: S for the score, T for the 24 seconds, C for the game clock, D "
-    "for the defenders, L for your place and whether the way is clear, B for "
+    "for the defenders, W for your place and whether the way is clear, B for "
     "the ball or the basket, and G for everything. Before you start, Down "
     "Arrow also tells the score, as on the original.",
 ]
@@ -46,7 +46,7 @@ HELP = [
 
 class Handheld:
     """The part of the app that plays the original game."""
-    HINT = ("Arrows: move   Space: shoot   L: place   D: defenders   "
+    HINT = ("Arrows: move   Space: shoot   W: place   D: defenders   "
             "G: game   F1: help   Esc: menu")
 
     def __init__(self, app, speed: str, seed: int) -> None:
@@ -70,6 +70,7 @@ class Handheld:
         app, g = self.app, self.game
         ask = {pygame.K_s: self.score_text, pygame.K_t: self.shot_text,
                pygame.K_c: self.clock_text, pygame.K_d: self.defenders_text,
+               pygame.K_w: self.place_text,
                pygame.K_l: self.place_text, pygame.K_b: self.ball_text,
                pygame.K_g: self.everything_text}
         if key in ask:

@@ -32,7 +32,7 @@ HELP = [
     "each row. Change lanes quickly to get away from it.",
     "A soft falling note tells how far you have come. Three bells mean that "
     "a run is done. Then you start at the top again.",
-    "To ask: S for the runs and the time, L for your lane, row and class, D "
+    "To ask: S for the runs and the time, W for your lane, row and class, D "
     "for the flags, and G for everything.",
     "Under 30 seconds you win the gold medal, under 45 silver, and under 55 "
     "bronze. With 75 or more: stay off the slopes!",
@@ -60,7 +60,8 @@ class Handheld(Base):
 
     # ---- keys ------------------------------------------------------------
     def questions(self) -> dict:
-        return {pygame.K_s: self.score_text, pygame.K_l: self.place_text,
+        return {pygame.K_s: self.score_text, pygame.K_w: self.place_text,
+                pygame.K_l: self.place_text,
                 pygame.K_d: self.others_text, pygame.K_g: lambda: " ".join((
                     self.score_text(), self.place_text(),
                     self.others_text()))}

@@ -100,6 +100,10 @@ class Runner:
         self.keys = importlib.import_module("orbit.keys")
         self.presses = self.keys.Presses(folder)
         self.presses.active = self.still_on
+        self.presses.state = self.state
+        # The last question of F4, and seconds since then.
+        self.asked, self.since = -1, 0.0
+        self.button = 5                  # of Merlin, where the arrows are
         self.phrases = importlib.import_module("orbit.phrases").Phrases(
             folder)
         sys.modules["webbrowser"].open = self.show_manual
@@ -277,6 +281,53 @@ class Runner:
         return (self.keys.TWO if two or getattr(original, "two", False)
                 else self.keys.ORIGINAL)
 
+    def state(self) -> str:
+        """What goes on in the game, for the keys that change with it."""
+        now = getattr(self.app, "now", None)
+        if "advanced" in self.folder and not getattr(now, "mine", True):
+            return "theirs"
+        return getattr(getattr(now, "game", None) or self.app.game,
+                       "state", "")
+
+    def question(self, key: int) -> int:
+        """The letter for F3 or F4, or 0 if there is nothing to ask.
+
+        After a while, F4 begins again with the score.
+        """
+        found = self.keys.asks(self.folder, self.playing())
+        if not found:
+            return 0
+        letters = found[key == self.keys.NEXT]
+        now = getattr(self.app, "now", None)
+        if now and hasattr(now, "questions"):    # not all of them always
+            known = now.questions()
+            letters = [each for each in letters if ord(each) in known] or [
+                chr(each) for each in known if 0 < each < 128][:1]
+        if not letters:
+            return 0
+        if key != self.keys.NEXT:
+            return ord(letters[0])
+        if self.since > 10:
+            self.asked = -1
+        self.since = 0.0
+        self.asked = (self.asked + 1) % len(letters)
+        return ord(letters[self.asked])
+
+    def walk(self, key: int) -> None:
+        """Merlin has eleven buttons: 0, three rows of three, and 10. The
+        arrows go from one to the next."""
+        pg, at = self.pg, self.button
+        if key in (pg.K_LEFT, pg.K_RIGHT):
+            step = 1 if key == pg.K_RIGHT else -1
+            if 1 <= at <= 9 and (at - 1) // 3 == (at - 1 + step) // 3:
+                at += step
+        elif key == pg.K_UP:
+            at = (at - 3 if 4 <= at <= 9 else 8 if at == 10 else 0)
+        else:
+            at = (at + 3 if 1 <= at <= 6 else 2 if at == 0 else 10)
+        self.button = at
+        self.app.say(str(at))
+
     def still_on(self, key: int) -> bool:
         """Is the game still doing what this held key started?
 
@@ -325,6 +376,16 @@ class Runner:
         app, football = self.app, self.folder == "led-football"
         if key == self.keys.LEAVE:
             key = self.pg.K_ESCAPE
+        if key < 0:
+            if not down:
+                return
+            if key == self.keys.BUTTON:
+                key = self.pg.K_t if self.button == 10 else ord(
+                    str(self.button))
+            else:
+                key = self.question(key)
+                if not key:
+                    return
         self.pg.key.mods = mods
         before = self.spoke
         if not down:
@@ -340,6 +401,11 @@ class Runner:
             for each in (self.pg.K_SPACE, key):
                 app.key(each)
             app.key_up(self.pg.K_SPACE)
+        elif (self.folder == "led-merlin" and app.page == "game"
+              and self.playing() == self.keys.ORIGINAL and key in (
+                  self.pg.K_LEFT, self.pg.K_RIGHT, self.pg.K_UP,
+                  self.pg.K_DOWN)):
+            self.walk(key)
         elif football:
             if key == self.pg.K_s and app.page == "game" and app.game \
                     and app.game.state == self.main.OVER:
@@ -355,7 +421,7 @@ class Runner:
         """The original tank fires with Space and an arrow together. Here one
         dot does it, because Space with a dot is a chord."""
         return (self.folder == "led-tank-battle"
-                and self.playing() == self.keys.ORIGINAL
+                and self.playing() in (self.keys.ORIGINAL, self.keys.TWO)
                 and bool(mods & self.pg.KMOD_SHIFT)
                 and key in (self.pg.K_UP, self.pg.K_DOWN, self.pg.K_LEFT,
                             self.pg.K_RIGHT)
@@ -380,6 +446,7 @@ class Runner:
     def step(self, seconds: float) -> None:
         if self.folder == TABLE and not collecting and self.app.playing:
             self.step_guest(seconds)
+        self.since += seconds
         for press in self.presses.update(seconds):
             self.press(*press)
         self.app.update(seconds)

@@ -6,6 +6,7 @@ from classic import (CATCH, DEAD, KICKOFF, LANES, LIVE, OVER, PASS, SET,
 from fields import ARROWS, FieldPlay
 from players import ACT
 
+THROW = (pygame.K_t, pygame.K_p)        # T: the left hand is free for it
 SPEED, HEAR = "Speed", "Lanes to hear"
 ALL_LANES, MY_LANE = "all three", "only mine"
 DOWNS = ("First", "Second", "Third", "Fourth")
@@ -59,7 +60,7 @@ class Gridiron(FieldPlay):
 
 class PlayOriginal(Gridiron):
     TOPIC, RECORD = "The original game", "original"
-    HINT = ("Arrows: run   P: pass   K: kick   S: status   C: score   "
+    HINT = ("Arrows: run   T: throw   K: kick   S: status   C: score   "
             "Space: the next thing to do   F1: help")
     HELP = [
         "This plays like Mattel's Football 2 of 1978. You have ten yards of "
@@ -75,7 +76,7 @@ class PlayOriginal(Gridiron):
         "clear. You may also run back. You have four downs to go ten "
         "yards.",
         "To pass, step back and wait. When the receiver is in your lane, "
-        "and no defender past the line is between you, press P. If a "
+        "and no defender past the line is between you, press T. If a "
         "defender is there, he takes the ball. If the receiver is in "
         "another lane, the pass is incomplete. After the catch you run "
         "with the receiver.",
@@ -96,7 +97,7 @@ class PlayOriginal(Gridiron):
         "machine always defends. You can play like that, or let the "
         "computer play Visitor."]
     KEYS = [("Arrows", "Run one yard, or change the lane"),
-            ("P", "Pass"),
+            ("T", "Throw a pass"),
             ("K", "Kick off, punt, or kick a field goal"),
             ("S", "Status: down, yards to go and place. It also brings the "
                   "teams to the line."),
@@ -145,7 +146,7 @@ class PlayOriginal(Gridiron):
             if g.state == DEAD:
                 self.say(self.status())
                 return
-            key = pygame.K_k if g.state == KICKOFF else pygame.K_p
+            key = pygame.K_k if g.state == KICKOFF else pygame.K_t
         if key in ARROWS:
             if g.state in (KICKOFF, DEAD):
                 self.say(self.what_to_do())
@@ -158,7 +159,7 @@ class PlayOriginal(Gridiron):
                 g.run(x * way)
             elif y:
                 g.run(0, y)
-        elif key == pygame.K_p:
+        elif key in THROW:
             g.throw()
         elif key == pygame.K_k:
             if g.state in (KICKOFF, SET):
@@ -313,7 +314,7 @@ class PlayOriginal(Gridiron):
                   if g.next != KICKOFF else "press S for the kickoff.",
             SET: f"start with an arrow. {side} is forward.",
             CATCH: f"run with {side} Arrow!",
-            LIVE: "run, or press P to pass." if g.can_pass else "run!",
+            LIVE: "run, or press T to throw." if g.can_pass else "run!",
             PASS: "the ball is in the air.",
             SWEEP: "the ball is in the air."}[g.state]
         return who + (text if who else text[0].upper() + text[1:])

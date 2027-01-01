@@ -46,10 +46,10 @@ HELP = [
     "whistles.",
     "V is then a feint: it starts like a quick tag, but drops. Your opponent "
     "knows all of this too.",
-    "To ask: S for the score, L for where your opponent is, P for what both "
+    "To ask: S for the score, D for where your opponent is, G for what both "
     "are doing and their energy, T for the time, and K for numbers.",
-    "Backspace says the last message again. Escape stops the match. F1 tells "
-    "you what to do now.",
+    "Backspace or Grave, the key above Tab, says the last message again. "
+    "Escape stops the match. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Start with Learn the sounds. Know the tap, the smooth rise and the rise "
@@ -70,7 +70,7 @@ GUIDE = [
 
 
 class App(Bout):
-    NAME, VERSION = "LED Karate", "1.3.0"
+    NAME, VERSION = "LED Karate", "1.5.0"
     GAME = Game
     FIELD, TOUCH = "mat", "tag"
     ACTIONS = ("quick tag", "long tag", "feint")
@@ -107,7 +107,7 @@ class App(Bout):
         "standard": "Best win against the computer: by {} points",
         "challenge": "Best win in a challenging match: by {} points"}
     HINT = ("Arrows: walk   Space: quick   Z: long   X: guard   C: step "
-            "away   L: where   F1: help")
+            "away   D: where   F1: help")
 
     def __init__(self, **more):
         super().__init__(panel=Mat, **more)

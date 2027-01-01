@@ -15,7 +15,7 @@ from shell import VOLUMES
 
 class App(PlayApp):
     NAME = "LED Football Advanced"
-    VERSION = "1.0.0"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     PICTURE = Board
     CHANNELS = {"arcade": "Game volume", "clock": "Game volume",
                 "me": "Your volume", "guide": "Guide volume"}

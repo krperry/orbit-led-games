@@ -6,7 +6,7 @@ import re
 import pygame
 
 from game import Checkers, Jumps, Numbers, Shots
-from handheld import COLORS, DIGITS, PlayBoard
+from handheld import ARROWS, COLORS, CORNERS, DIGITS, PlayBoard
 from players import ACT, OVER
 from rules import BLACK, ENGLISH, place
 from shell import plural
@@ -371,8 +371,7 @@ class PlayNumbers(PlayModern):
     def questions(self): return {pygame.K_w: self.what_to_do}
 
     def press(self, key):
-        if key in (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT,
-                   pygame.K_RIGHT):
+        if key in ARROWS or key in CORNERS:
             super().press(key)
         elif key in ACT and self.cursor is None:
             self.app.play("keys", "refused")

@@ -38,6 +38,8 @@ class CanMove(Turns):
             self.position = middle(self.dice, self.dice.randint(3, 22))
             mine = self.position[ME]
             starts = [p for p in range(1, 26) if mine[p]]
+            if not starts:               # all of them are home and off
+                continue
             self.start = self.dice.choice(starts)
             self.die = self.dice.randint(1, 6)
             self.answer = can_move(self.position, ME, self.start, self.die)

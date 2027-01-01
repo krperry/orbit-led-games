@@ -142,9 +142,9 @@ class EveryGameTest(unittest.TestCase):
                     player = Player(folder)
                     if kind:
                         player.pick(kind=kind)
-                    player.press(3010)
+                    player.press(3411)
                     player.wait(0.5)
-                    player.press(3010)
+                    player.press(3411)
                     if hasattr(player.app, "PLAYS"):
                         line = player.app.GAMES[kind][0]
                         topic = player.app.PLAYS[line][0].TOPIC
@@ -171,7 +171,7 @@ class EveryGameTest(unittest.TestCase):
         from orbit import runner
         for folder in GAMES:
             for wait in (0.8, 3):
-                for code in (SELECT, SPACE, DOWN, LEAVE, 3010):
+                for code in (SELECT, SPACE, DOWN, LEAVE, 3411):
                     with self.subTest(folder, wait=wait, code=code):
                         player = Player(folder)
                         player.run = runner.start(
@@ -555,13 +555,13 @@ class OriginalTest(unittest.TestCase):
                 ("led-boxing", "press dot 6 before"),
                 ("led-boxing", "Select to punch and dot 8 to block"),
                 ("led-bowling", "Press dot 3 to tilt"),
-                ("led-codebreaker", "C takes back all"),
+                ("led-codebreaker", "dot 6 takes back all"),
                 ("led-tank-battle", "press dot 1 for up"),
                 ("led-word-arcade", "Space with N is a new scramble")):
             self.assertIn(words, said[folder])
         player = play("led-tank-battle", kind="original")
         player.press(SPACE)
-        player.press(3010)
+        player.press(3411)
         self.assertIn("press dot 1, 4, 3 or 6 to fire", player.host.said[-1])
 
 

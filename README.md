@@ -2,7 +2,7 @@
 
 Forty-eight handheld-style LED games for the Orbit Speak, played entirely by
 ear. There is no picture. They are the same games as in
-[LED Games for Windows](https://github.com/krperry/led-games) 1.2, with the
+[LED Games for Windows](https://github.com/krperry/led-games) 1.3, with the
 same rules, practice modes, high scores and sounds. Many of them play like a
 handheld of the 1970s or 1980s, and also have newer games.
 
@@ -95,11 +95,14 @@ Games that are set aside end when you leave Card Table.
 | Key | What it does |
 |---|---|
 | Arrows | Move, in menus and in games |
-| Select or dot 8 | Choose, start, or go on |
+| Select or dot 8 | Choose, start, or go on. In the team games, Select passes and dot 8 is the next team-mate |
 | Space | The main action, such as swing, shoot or send |
+| Dots 1 to 6, one alone | The other actions of the game, such as pass, pitch or kick |
 | Dot 7 | The last message again, or take back a letter |
-| F1, or Space with H | What to do now; press again for how to play |
-| Letters | Questions, such as S for the score |
+| Space with H | What to do now; press again for how to play |
+| F3 | Where: your place, your cards, the goal or the nearest rival |
+| F4 | The score, and then the next question for each press |
+| Letters | The same questions and actions, such as S for the score |
 | Space with Z | Stop the game, or go back |
 | Space with D | Delete, or cancel |
 | Space with T | Tab: the next one, such as another team-mate |
@@ -110,16 +113,33 @@ How to play, in each game, tells its other keys. Letters are typed in
 uncontracted braille. Numbers are computer braille: low in the cell, without a
 number sign. 1 is dot 2, 2 is dots 2 3, and 0 is dots 3 5 6.
 
+The Speak keeps F1 and F2 for the volume, so the games cannot use them. You
+may hold an arrow while you press a dot or Select, but not Left Arrow with
+Select: that is the Speak's own key for the Home screen.
+
+Nothing that you do while a game moves needs more than one key. The letters of
+the Windows games work too, except where a dot alone has another job.
+`keys.md` tells why the keys are where they are.
+
 In the originals these are different from the Windows games:
 
 | Original | Keys |
 |---|---|
-| Basketball Advanced, Soccer Advanced | Dots 1, 4, 3 and 6 step to the corners: up left, up right, down left and down right |
+| Backgammon | As in its extended games |
+| Basketball Advanced, Soccer Advanced | Dots 1, 4, 3 and 6 step to the corners: up left, up right, down left and down right. Select, dot 2 or dot 5 passes. In Basketball, dots 1, 2 and 3 choose your defense. In Soccer, F3 is the high kick |
+| Blackjack | Dot 3 splits, dot 4 hits, dot 5 stands, and dot 6 doubles |
 | Bowling | Dots 3 and 6 tilt the game to the left and right |
 | Boxing | Dot 6 blocks. With two boxers, player 1 has the arrows, Select to punch and dot 8 to block. Player 2 has dots 1, 4, 3 and 6 to move, dot 2 to punch and dot 5 to block |
 | Brain Baffler | As in its extended games; Space with N is a new scramble |
-| Codebreaker | C takes back all the digits |
+| Codebreaker | Dot 6, or C, takes back all the digits |
+| Cribbage | Dot 4 is go |
+| Football Advanced | Select, dot 2 or dot 5 throws, and F3 kicks |
+| Gin Rummy | Dot 3 melds, dot 4 draws, dot 5 changes cards, and dot 6 knocks |
+| Go Fish | Dot 4 draws, and dot 6 discards |
+| Merlin | The arrows go over the buttons, and Space presses one. Dot 3 is New Game, dot 4 Same Game, dot 5 Hit Me, and dot 6 Computer Turn |
 | Peg Jump | Space with dot 1, 4, 3 or 6 jumps across a corner, as above. It is the same in the extended games |
+| Pinball | Dots 1, 2 and 3 are the left flippers, and dots 4, 5 and 6 the right. Before a shot, dots 1, 2 and 3 choose the speed. Select stops the ball |
+| Poker | Dot 4 calls, and dot 5 bets |
 | Tank Battle | Dots 1, 4, 3 and 6 fire up, down, left and right |
 | Tennis | With two players, the far side has dots 3, 2 and 1 for left, middle and right |
 
@@ -127,17 +147,36 @@ In Baseball, Football and the extended games these are different:
 
 | Game | Keys |
 |---|---|
+| Backgammon | Dot 3 refuses a double, dot 4 takes the moves back, and dot 6 doubles or accepts |
+| Baseball | Dot 2 or dot 5 pitches |
+| Basketball | Dot 2 or dot 5 takes a rebound |
+| Basketball Advanced, Soccer Advanced | Select, dot 2 or dot 5 passes, and dot 8 is the next team-mate. In Basketball, F3 calls a screen |
+| Blackjack | Dot 3 splits, dot 4 hits, dot 5 stands, and dot 6 doubles |
 | Basketball Advanced, Football Advanced, Soccer Advanced | With two players, the one who defends has dots 1, 4, 3 and 6 to run up, down, left and right. Press the dot again to stop. In Basketball and Soccer, dot 2 reaches for the ball and dot 5 takes another defender |
 | Boxing | Dot 3 is a power touch, dot 6 guards, dot 4 steps away, and dot 1 is a feint |
-| Brain Baffler | Space with R repeats the puzzle, F gives a hint, S is the score, P spells, and G gives up |
+| Brain Baffler | Space with R repeats the puzzle. F3, or Space with F, gives a hint. Space with S is the score, P spells, and G gives up |
+| Bridge | While you bid, dot 3 passes and dot 6 doubles |
+| Chess, Checkers, Reversi | Dot 3 takes a move back, and dot 6 tells the legal moves |
+| Crazy Eights | Dot 3 passes, and dot 4 draws |
+| Darts | Dots 4, 5 and 6 are single, double and triple, and dot 3 is the bull |
 | Fencing | Dot 3 is a long touch, dot 6 defends, dot 4 steps back, and dots 2 and 5 go a zone down or up |
-| Football | Dots 1, 4, 3 and 6 listen up, down, left and right; Select is status and next play; B is the rows beside you |
+| Football | Dots 1, 4, 3 and 6 listen up, down, left and right; dot 2 or dot 5 kicks; Select is status and next play; F4 is the score; B is the rows beside you |
+| Football Advanced | Before the snap, dots 1, 2 and 3 choose a run, a short pass or a long pass. Then dot 2 throws to the top receiver, dot 5 to the bottom one, and Select to the one that you chose with dot 8. F3 kicks |
+| Gin Rummy | Dot 3 passes, dot 4 draws, dot 5 takes the open card, and dot 6 knocks |
 | Golf | Dots 3 and 6 aim in small steps; T is the score card |
 | Gravity | Dots 2, 1, 4 and 5 are the four tracks |
-| Hockey | Dot 2 pushes the puck, dot 3 changes the aim, and dot 6 takes the puck; with two players, dots 1 and 6 are for the face-off |
+| Hockey | Dot 2 pushes the puck, dot 3 changes the aim, dot 5 is the bank shot, and dot 6 takes the puck; with two players, dots 1 and 6 are for the face-off |
 | Karate | Dot 3 is a long tag, dot 6 guards, dot 4 steps away, dot 1 is a feint, and dots 2 and 5 are low and high |
+| Lantern | Dot 2 or dot 5 turns to the nearest target, and dots 3 and 6 turn a little |
+| Maze | Dot 5 opens the map, and dot 6 gives a hint |
+| Peg Jump | Dot 3 takes a jump back, and dot 6 gives a hint |
+| Pinball | Dots 1, 2 and 3 are the left flippers, and dots 4, 5 and 6 the right. Select stops the ball |
+| Poker | Dot 3 folds, dot 4 checks or calls, and dot 5 bets or raises |
+| Ski Slalom | Before the start, dot 2 or dot 5 looks at the course |
+| Solitaire | Dot 3 takes a move back, dot 4 is the stock, dot 5 sends a card home, and dot 6 is the waste |
 | Soccer | Dot 2 pushes the ball, dot 3 changes the aim, and dot 6 takes the ball |
 | Street Fighting | Dot 3 is a pulse, dot 6 guards, and dot 4 steps away |
+| Sub Chase | Dot 2 or dot 5 is active sonar, and dot 3 or dot 6 turns passive sonar on and off |
 | Tank Battle | Dots 3 and 6 turn on the spot |
 | Tennis | Dots 3 and 6 hit to the left and right, dot 4 is a power shot, and dot 5 is a lob. With two players, the far side runs with dots 3 and 1, and hits with dots 2 and 4 |
 | Wrestling | Dot 6 resists, dot 4 releases, and dot 3 is strong control |
@@ -149,8 +188,8 @@ Bowling, Space starts the power, and Space again throws. It is the same for:
 - the power in Basketball, Bowling, Golf, Hockey and Soccer, and in the
   extended Basketball Advanced and Soccer Advanced
 - the shooter in Pinball
-- shooting, turning, pushing, braking, and F to turn to a target, in Lantern;
-  dots 3 and 6 turn a little
+- shooting, turning, pushing, braking, and dot 2 or 5 to turn to a target, in
+  Lantern; dots 3 and 6 turn a little
 - running with the arrows in the extended games of Basketball Advanced,
   Football Advanced and Soccer Advanced; dots 1, 4, 3 and 6 run to the corners
 - the paddle in Brick Bounce
@@ -162,8 +201,9 @@ Bowling, Space starts the power, and Space again throws. It is the same for:
 In the other games, each press of an arrow is one step.
 
 A USB or Bluetooth keyboard works too, with the keys of the Windows games.
-There you hold keys as on Windows. Game controllers are not supported. Chess
-and Checkers cannot save a game as a file here.
+What the dots do here changes none of them. There you hold keys as on Windows,
+and Grave, the key above Tab, says the last message again. Game controllers
+are not supported. Chess and Checkers cannot save a game as a file here.
 
 ## Left and right
 
@@ -235,6 +275,11 @@ copy it and make its sounds again. A new game also goes into
 
 This needs numpy and ffmpeg. Leave out the last part to do all the games.
 `C:\repos\led-games` is the folder that holds each game's own folder.
+
+A change that makes no new sounds, such as one of the keys, needs neither
+numpy nor ffmpeg:
+
+    python tools/update_games.py --keep-sounds C:\repos\led-games led-golf
 
 ## License
 

@@ -8,7 +8,7 @@ from games import GAMES, PYTHON
 
 PC = re.compile(
     r"\b(Escape|Enter|Backspace|Shift|Ctrl|Control|Alt|Tab|Home and End|"
-    r"Space bar|mouse|click|browser|web|Windows|NVDA|JAWS|F[23568]|"
+    r"Space bar|mouse|click|browser|web|Windows|NVDA|JAWS|F[12568]|Grave|"
     r"Delete|Page Up|Page Down|[Hh]old (Space|F)|controllers?|"
     r"number (keys|pad)|[Hh]old (the arrows|an arrow|it\b|\w+ Arrow)|arrow held|"
     r"screen readers?|sighted|keyboard|window|picture)\b")
@@ -16,7 +16,7 @@ PC = re.compile(
 
 # Never spoken here: the help page always opens, and lines on a PC's window.
 NOT_SPOKEN = re.compile(
-    r"^NVDA library$|^Could not open the web|\S   \S|a click, then a low|"
+    r"^NVDA library$|^A controller broke|^Could not open the web|\S   \S|a click, then a low|"
     r"a click, and a low beat|A click tells|"
     r"^Full screen$|^game controllers$|^[Gg]ame [Cc]ontroller$|"
     r"hear a click for|A low click means|picture cards|or a picture|"

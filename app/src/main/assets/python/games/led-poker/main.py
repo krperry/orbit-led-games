@@ -15,7 +15,7 @@ QUIZZES = ("Which hand wins", "Name the hand")
 
 class App(PlayApp):
     NAME = "LED Poker"
-    VERSION = "1.0.0"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     PICTURE = Board
     CHANNELS = {"arcade": "Game volume", "keys": "Key volume"}
     VOLUME_LINES = ("Game volume", "Key volume")

@@ -10,6 +10,7 @@ BOWLERS, SPEED = "Bowlers", "Ball speed"
 OPTIONS = {SPEED: (tuple("1234567"), "1"), BOWLERS: (("1", "2"), "1")}
 RECORDS = {"original": "The original: {} points"}
 TILTS = {pygame.K_a: -1, pygame.K_d: 1}
+SIDES = "Left and right of the pins"      # a line in Settings
 HELP = [
     "This plays like Mattel's Bowling of 1980. You put the ball in its "
     "place, let it roll, and then tilt the game to make it curve.",
@@ -31,12 +32,27 @@ HELP = [
     "balls, and a spare 10 and the next ball. As on the handheld, the points "
     "of a strike or spare come when those balls are rolled. The bonus balls "
     "after the tenth frame are called frames 11 and 12.",
-    "To ask: S for the score, F for every frame, L for the ball, P for the "
+    "To ask: S for the score, F for every frame, W for the ball, P for the "
     "pins, and G for everything.",
     "Options has the 7 speeds of the handheld, and one or two bowlers. Game "
     f"type has the newer games. {INDICATORS}, in Settings, turns the added "
     "sounds and speech off.",
 ]
+
+
+def pins_words(app, standing, where) -> str:
+    """The pins that stand. where(pin) tells the place of one pin. The
+    player may turn that off and hear only the numbers."""
+    pins = sorted(standing)
+    if len(pins) == 10:
+        return "All ten pins stand."
+    if not pins:
+        return "No pins stand."
+    if len(pins) > 3 or not app.is_on(SIDES):
+        verb = "stands" if len(pins) == 1 else "stand"
+        return (f"{plural(len(pins), 'pin')} {verb}: "
+                f"{', '.join(map(str, pins))}.")
+    return " ".join(f"Pin {pin}, {where(pin)}." for pin in pins)
 
 
 def column_text(column: int) -> str:
@@ -63,6 +79,7 @@ class Handheld(Base):
     # ---- keys ------------------------------------------------------------
     def questions(self) -> dict:
         return {pygame.K_s: self.score_text, pygame.K_f: self.frames_text,
+                pygame.K_w: self.place_text,
                 pygame.K_l: self.place_text, pygame.K_g: lambda: " ".join((
                     self.score_text(), self.place_text(),
                     self.app_pins()))}
@@ -186,15 +203,8 @@ class Handheld(Base):
                 f"{column_text(self.game.start)}. Press Space to roll.")
 
     def app_pins(self) -> str:
-        left = sorted(self.game.standing)
-        if len(left) == 10:
-            return "All ten pins stand."
-        if not left:
-            return "No pins stand."
-        if len(left) > 3:
-            return f"{len(left)} pins stand: {', '.join(map(str, left))}."
-        return " ".join(f"Pin {pin}, {column_text(PINS[pin][0])}."
-                        for pin in left)
+        return pins_words(self.app, self.game.standing,
+                          lambda pin: column_text(PINS[pin][0]))
 
     def score_text(self) -> str:
         g = self.game

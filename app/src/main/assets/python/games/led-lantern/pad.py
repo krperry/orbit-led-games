@@ -4,8 +4,11 @@ Without controllers, or on a system that knows none, nothing here does
 anything. The game never needs one.
 """
 import math
+import time
 
 import pygame
+
+import crashlog
 
 try:
     from pygame._sdl2 import controller as known
@@ -14,6 +17,7 @@ except ImportError:                      # such as on Android
     known, READY = None, False
 
 DEAD_ZONE = 0.25
+SLOW = 0.1                               # vibrating may not take longer
 BUTTONS = {} if not READY else {
     "a": pygame.CONTROLLER_BUTTON_A, "b": pygame.CONTROLLER_BUTTON_B,
     "x": pygame.CONTROLLER_BUTTON_X, "y": pygame.CONTROLLER_BUTTON_Y,
@@ -48,6 +52,7 @@ class Pad:
         self.mapped = (known.Controller.from_joystick(self.joystick)
                        if known.is_controller(index) else None)
         self.pushed = ""                 # the stick, as a menu button
+        self.shakes = True               # not if it is broken or too slow
 
     def read(self) -> tuple[float, float, set[str]]:
         """The stick, and the buttons that are down."""
@@ -87,18 +92,20 @@ class Pads:
         self.keys: set[int] = set()      # what they hold down now
         self.in_game = False
         self.ready = READY
-        if READY:
-            pygame.joystick.init()
-            known.init()
+        self.lost = False                # one broke while we read it
 
     def event(self, event) -> str:
-        """Was one connected or taken away? Returns words about it."""
+        """Was one connected or taken away? Returns words about it.
+
+        gamepad.py begins to look for controllers when the player turns
+        them on.
+        """
         if not self.ready:
             return ""
         if event.type == pygame.JOYDEVICEADDED:
             try:
                 pad = Pad(event.device_index)
-            except pygame.error:
+            except Exception:            # pygame has two kinds of errors
                 return ""
             new = pad.id not in self.all
             self.all[pad.id] = pad
@@ -116,8 +123,14 @@ class Pads:
         """
         down: set[str] = set()
         steer = 0.0
-        for pad in self.all.values():
-            x, _, buttons = pad.read()
+        for number, pad in list(self.all.items()):
+            try:
+                x, _, buttons = pad.read()
+            except Exception as error:   # as if it had been taken away
+                crashlog.fact(f"A controller broke: {type(error).__name__}")
+                del self.all[number]
+                self.lost = True
+                continue
             down |= buttons
             if abs(x) > DEAD_ZONE:
                 steer += math.copysign((abs(x) - DEAD_ZONE)
@@ -132,7 +145,13 @@ class Pads:
 
     def rumble(self) -> None:
         for pad in self.all.values():
+            if not getattr(pad, "shakes", False):
+                continue
+            begun = time.perf_counter()
             try:
                 pad.joystick.rumble(1.0, 1.0, 400)
-            except pygame.error:
-                pass
+            except Exception:
+                pad.shakes = False
+            if time.perf_counter() - begun > SLOW:
+                pad.shakes = False       # the game waited, so never again
+                crashlog.fact("Slow: vibration")

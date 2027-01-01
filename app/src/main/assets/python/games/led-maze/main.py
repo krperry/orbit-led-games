@@ -19,7 +19,7 @@ PROGRAMS = ("Hidden path, two players", "Blind alleys, two players",
 
 class App(PlayApp):
     NAME = "LED Maze"
-    VERSION = "1.0.0"                    # keep the same as pyproject.toml
+    VERSION = "1.2.0"                    # keep the same as pyproject.toml
     PICTURE = Board
     CHANNELS = {"arcade": "Game volume", "keys": "Key volume"}
     VOLUME_LINES = ("Game volume", "Key volume")

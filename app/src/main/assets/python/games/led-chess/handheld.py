@@ -20,11 +20,26 @@ COLORS = {WHITE: "white", BLACK: "black"}
 # the handheld showed a piece as a sign: pawn 2, knight 4 and so on
 SIGNS = " 2468AC"
 CLEAR = (pygame.K_DELETE, pygame.K_MINUS, pygame.K_KP_MINUS)
+CORNERS = {pygame.K_HOME: pygame.K_UP, pygame.K_END: pygame.K_DOWN}
+
+
+def far_ways(key) -> list[int]:
+    """The arrows that a jump follows to the edge: Control with an arrow
+    follows one, Home and End two, into a corner."""
+    control = pygame.key.get_mods() & pygame.KMOD_CTRL
+    if key in CORNERS:
+        return [CORNERS[key], pygame.K_RIGHT if control else pygame.K_LEFT]
+    return [key] if control and key in ARROWS else []
 
 
 class PlayBoard(Play):
     """The board, the four digits and the words that all games share."""
     KEYS = [("Arrow keys", "Look at the squares"),
+            ("Control with an arrow key",
+             "Go to the end of the row or column"),
+            ("Home and End", "The top left corner, and the bottom left corner"),
+            ("Control with Home and End",
+             "The top right corner, and the bottom right corner"),
             ("A to H and 1 to 8", "Type a move, such as E 2 E 4"),
             ("Space", "Pick up a piece, and on another square put it down"),
             ("Enter", "Play the move that is typed"),
@@ -151,7 +166,9 @@ class PlayBoard(Play):
     # ---- keys ------------------------------------------------------------
     def press(self, key):
         g = self.game
-        if key in ARROWS:
+        if ways := far_ways(key):
+            self.jump(ways)
+        elif key in ARROWS:
             self.look(ARROWS[key])
         elif self.thinking():
             return
@@ -179,6 +196,21 @@ class PlayBoard(Play):
         if new not in SQUARES:
             self.app.play("keys", "edge")
             return
+        self.show_square(new)
+
+    def jump(self, ways):
+        """As far as the board goes, in each of these ways."""
+        new = self.cursor
+        for way in ways:
+            while new + ARROWS[way] * self.near in SQUARES:
+                new += ARROWS[way] * self.near
+        if new == self.cursor:
+            self.app.play("keys", "edge")
+            self.say(self.square_text(new))
+            return
+        self.show_square(new)
+
+    def show_square(self, new):
         self.cursor = new
         self.app.play("keys", "square", is_light(new),
                       side=(new % 10 - 4.5) / 1.8 * self.near)

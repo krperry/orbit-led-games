@@ -15,6 +15,7 @@ from handheld import (HOW_ORIGINAL, LENGTH, LENGTHS, MEN, STEALS,
 from picture import Rink
 from shell import LEARN, ON_OFF, QUIZ, VOLUMES, Shell, plural
 
+TAKE = pygame.K_f, pygame.K_p          # the left hand is free for the first one
 DELAYS = ("none", "50", "100", "150", "200", "250", "300")
 KEEP, QUICK = "you are the goalie", "quick"
 ONE, TWO = "you and the computer", "two players"
@@ -46,9 +47,9 @@ HELP = [
     "it has hit the board. You also get around defenders that way.",
     "Defenders buzz, each in its own way. Three quick chirps mean that one "
     "beside you is about to check you. Step away, or the puck comes loose.",
-    "A loose puck hisses. Run onto it, or press P when it is beside you. "
-    "Tap the Space bar to push the puck 3 squares ahead. It bounces once "
-    "from the boards. A defender who gets to it takes it.",
+    "A loose puck hisses. Run onto it, or press F, for fetch, when it is "
+    "beside you. Tap the Space bar to push the puck 3 squares ahead. It "
+    "bounces once from the boards. A defender who gets to it takes it.",
     "A defender may check you only from the front. From the side or from "
     f"behind it is a penalty, and you have a power play for "
     f"{int(POWER_PLAY)} seconds: one defender less.",
@@ -62,11 +63,11 @@ HELP = [
     "that it is about to shoot. The shot is followed by the note of the part "
     "it goes to. Move there with Up or Down Arrow. Off the boards, the note "
     "comes after the bounce.",
-    "To ask: S for the score, T for the time, G for the net and the goalie, "
-    "D for the defenders, L for you and the puck, N for a power play, and K "
-    "for numbers.",
-    "Backspace says the last message again. Escape stops the game. F1 tells "
-    "you what to do now.",
+    "To ask: S for the score, T for the time and a power play, G for the net "
+    "and the goalie, D for the defenders, W for you and the puck, and K for "
+    "numbers.",
+    "Backspace or Grave, the key above Tab, says the last message again. "
+    "Escape stops the game. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Start with Learn the sounds. Know the notes of the seven rows, and of "
@@ -104,7 +105,7 @@ SPEED = "Speed"
 
 class App(GameMenu, Shell):
     NAME = "LED Hockey"
-    VERSION = "1.5.0"                    # keep the same as pyproject.toml
+    VERSION = "1.7.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "player": "Player volume", "defender 0": "Defender volume",
         "defender 1": "Defender volume", "defender 2": "Defender volume",
@@ -169,7 +170,7 @@ class App(GameMenu, Shell):
         "easy": "Most goals in an easy game: {}",
         "challenge": "Most goals in a challenge game: {}"}
     HINT = ("Arrows: skate   Hold Space: shoot   Tap: push   X: aim   "
-            "B: bank   P: take the puck   F1: help")
+            "B: bank   F: take the puck   F1: help")
     NEW_HINT = HINT
     game: Game | None
     original: Handheld | None = None     # set while the original is played
@@ -256,8 +257,9 @@ class App(GameMenu, Shell):
     @or_original
     def game_key(self, key):
         g = self.game
-        ask = {pygame.K_s: self.score_text, pygame.K_t: self.clock_text,
+        ask = {pygame.K_s: self.score_text, pygame.K_t: self.clock_and_power,
                pygame.K_g: self.net_text, pygame.K_d: self.defenders_text,
+               pygame.K_w: self.place_text,
                pygame.K_l: self.place_text, pygame.K_n: self.power_text,
                pygame.K_k: self.numbers_text}
         arrows = self.ways()
@@ -271,7 +273,7 @@ class App(GameMenu, Shell):
         elif g.state == FACE:
             self.face_key(key)
         elif key not in (*arrows, pygame.K_SPACE, pygame.K_RETURN,
-                         pygame.K_p, pygame.K_x, pygame.K_b):
+                         *TAKE, pygame.K_x, pygame.K_b):
             return
         elif g.computer_has_puck:
             self.keep_goal(key)
@@ -297,14 +299,14 @@ class App(GameMenu, Shell):
                 g.hold(arrows[key])
         elif key == pygame.K_SPACE:
             g.press_shot()
-        elif key == pygame.K_p:
+        elif key in TAKE:
             g.reach_puck()
         self.show_events()
 
     def face_key(self, key):
         """At a face-off two players have a key each."""
         if self.game.solo:
-            if key in (pygame.K_SPACE, pygame.K_p):
+            if key in (pygame.K_SPACE, *TAKE):
                 self.game.draw_puck(0)
         elif key in (pygame.K_q, pygame.K_p):
             self.game.draw_puck(0 if key == pygame.K_q else 1)
@@ -716,6 +718,12 @@ class App(GameMenu, Shell):
                      "this attack.")
         return text
 
+    def clock_and_power(self):
+        """The time, and any power play that is left."""
+        return (f"{self.clock_text()} {self.power_text()}"
+                if any(left > 0 for left in self.game.power)
+                else self.clock_text())
+
     def power_text(self):
         """Every power play that is left, whoever attacks now."""
         g = self.game
@@ -828,8 +836,8 @@ class App(GameMenu, Shell):
             READY: "Press the Space bar to start.",
             METER: "Up and Down Arrow change your aim. Let go of the Space "
                    "bar on the note with a bell in it.",
-            LOOSE: "Skate to the hissing puck with the arrow keys. P takes "
-                   "it when it is beside you.",
+            LOOSE: "Skate to the hissing puck with the arrow keys. F takes it "
+                   "when it is beside you.",
         }.get(g.state, (
             "Press B for a bank shot off the upper or the lower board. Then "
             "hold the Space bar, and let go on the bell."

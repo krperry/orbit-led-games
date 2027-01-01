@@ -37,9 +37,9 @@ HELP = [
     "A catch is 10 points, or 15 exactly on the beat. A pod is 20 or 30. "
     "Every fifth catch in a row gives a bonus. After every 8 catches it gets "
     "faster.",
-    "G tells the score, M the misses, P what is falling and where, and "
-    "Backspace the last message. Escape stops the game. F1 tells you what to "
-    "do now.",
+    "G tells the score and the misses, W what is falling and where, and "
+    "Backspace or Grave, the key above Tab, the last message. Escape stops "
+    "the game. F1 tells you what to do now.",
 ]
 GUIDE = [
     "Practice is slow, has no limit of misses, and ends after 12 things. "
@@ -59,7 +59,7 @@ GUIDE = [
 
 class App(OriginalFirst, Shell):
     NAME = "LED Gravity"
-    VERSION = "1.4.0"                    # keep the same as pyproject.toml
+    VERSION = "1.6.0"                    # keep the same as pyproject.toml
     CHANNELS = {
         "ticking": "Result volume",
         "track0": "Track volume", "track1": "Track volume",
@@ -111,8 +111,8 @@ class App(OriginalFirst, Shell):
     RECORDS = {**handheld.RECORDS, **{
                f"{mode} {level}": f"{mode}, {level}: {{}} points"
                for mode in MODES for level in LEVELS}}
-    HINT = ("A S D F: tracks   Arrows   Space: dock   G: score   M: misses   "
-            "P: places   F1: help")
+    HINT = ("A S D F: tracks   Arrows   Space: dock   G: score   "
+            "W: places   F1: help")
     game: Game | None
 
     def __init__(self, **more):
@@ -183,10 +183,10 @@ class App(OriginalFirst, Shell):
             self.leave_game()
             return
         elif key == pygame.K_g:
-            self.say(self.score_text())
+            self.say(f"{self.score_text()} {self.miss_text()}")
         elif key == pygame.K_m:
             self.say(self.miss_text())
-        elif key == pygame.K_p:
+        elif key in (pygame.K_w, pygame.K_p):
             self.say(self.place_text())
         self.show_events()
 
